@@ -1,7 +1,7 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
@@ -9,6 +9,8 @@ created_at: '2026-02-14T17:51:27.949510+00:00'
 subtasks: [T007, T008, T009, T010, T011, T012, T013]
 shell_pid: "929931"
 agent: "OpenCode"
+review_status: "has_feedback"
+reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
   event: created
@@ -269,3 +271,23 @@ _To be filled after implementation._
 - 2026-02-14T17:51:28Z – claude-opus – shell_pid=3806303 – lane=doing – Assigned agent via workflow command
 - 2026-02-14T17:57:03Z – claude-opus – shell_pid=3806303 – lane=for_review – Ready for review: Console Layer with actor pattern, FieldVisitor, SpanFields, ConsoleActor, LogHandle/LogReader, pretty/JSON formatting, file and Unix socket sinks. 7/7 tests pass, clippy clean.
 - 2026-02-14T23:23:47Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
+- 2026-02-14T23:24:53Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
+
+## Review Feedback
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-14
+
+**Issue 1 (T013 socket sink reliability bug):** The Unix socket writer uses `try_write()` and only checks `is_err()` (`feos/telemetry/src/console_layer.rs`). This can silently drop data because `try_write()` may return `Ok(n)` with `n < line.len()` (partial write), and `WouldBlock` is currently treated as connection failure. That breaks the requirement that the socket sink writes log lines reliably when configured.
+
+**How to fix:** In `socket_writer_task`, switch to an async full-write path (e.g. `tokio::io::AsyncWriteExt::write_all(line.as_bytes()).await`), and handle reconnect only on real connection errors. Keep `WouldBlock`/backpressure as retry behavior rather than resetting the stream.
+
+**Issue 2 (T010 dropped counter semantics mismatch):** `on_event()` increments `dropped_counter` for *any* `try_send` error (`feos/telemetry/src/console_layer.rs:272`), but the WP explicitly defines this counter for events dropped due to **full channel/backpressure**. A closed channel is a different failure mode.
+
+**How to fix:** Match on `TrySendError` and increment `dropped_counter` only for `TrySendError::Full(_)`. For `TrySendError::Closed(_)`, log to stderr and return without counting as backpressure drop.
+
+**Issue 3 (spec safety regression):** `init_telemetry()` calls `set_global_default(...).expect(...)` (`feos/telemetry/src/lib.rs:36`), which can panic. The feature spec requires telemetry failures to never crash FeOS PID 1.
+
+**How to fix:** Return a `Result` from `init_telemetry` (or otherwise handle failure path) and degrade gracefully (console-only/fallback) instead of panicking.
+
