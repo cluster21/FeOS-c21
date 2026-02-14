@@ -1,7 +1,7 @@
 ---
 work_package_id: WP01
 title: Crate Scaffold and Config
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 2599be088967b017497fc5ddc66672d0a02913b0
@@ -256,3 +256,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T17:24:35Z – claude-opus – shell_pid=3679211 – lane=doing – Assigned agent via workflow command
+- 2026-02-14T17:33:27Z – claude-opus – shell_pid=3679211 – lane=for_review – Ready for review: feos-telemetry crate scaffolded with otel/otlp features, TelemetryConfig TOML parsing, init_telemetry stub. All 3 feature combos compile, tests pass, clippy clean.
