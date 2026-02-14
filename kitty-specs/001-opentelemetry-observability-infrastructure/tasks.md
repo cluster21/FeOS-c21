@@ -12,7 +12,7 @@
 | WP01 | Crate Scaffold and Config | `pending` | — |
 | WP02 | Console Layer and LogHandle | `pending` | WP01 |
 | WP03 | Migrate Core and Utils to Tracing | `pending` | WP02 |
-| WP04 | Migrate All Services to Tracing | `pending` | WP03 |
+| WP04 | Migrate All Services to Tracing | `for_review` | WP03 |
 | WP05 | OTel Provider Setup and Stdout Exporter | `pending` | WP01 |
 | WP06 | Tower gRPC Metrics Middleware | `pending` | WP05 |
 | WP07 | System and Workload Metrics | `pending` | WP05 |
@@ -74,12 +74,12 @@
 **Goal**: Migrate all 5 services from `log` to `tracing`, adding structured fields and spans for key operations.
 
 **Subtasks**: T020–T025
-- [ ] T020: Migrate `vm-service` — all `log::` → `tracing::`, add `info_span!("create_vm")` etc. for key operations [P]
-- [ ] T021: Migrate `container-service` — all `log::` → `tracing::`, add spans [P]
-- [ ] T022: Migrate `host-service` — all `log::` → `tracing::`, update `LogHandle` usage to `feos-telemetry` types [P]
-- [ ] T023: Migrate `image-service` — all `log::` → `tracing::`, add spans [P]
-- [ ] T024: Migrate `task-service` — all `log::` → `tracing::` [P]
-- [ ] T025: Migrate `cli/` — all `log::` → `tracing::` [P]
+- [x] T020: Migrate `vm-service` — all `log::` → `tracing::`, add `info_span!("create_vm")` etc. for key operations [P]
+- [x] T021: Migrate `container-service` — all `log::` → `tracing::`, add spans [P]
+- [x] T022: Migrate `host-service` — all `log::` → `tracing::`, update `LogHandle` usage to `feos-telemetry` types [P]
+- [x] T023: Migrate `image-service` — all `log::` → `tracing::`, add spans [P]
+- [x] T024: Migrate `task-service` — all `log::` → `tracing::` [P]
+- [x] T025: Migrate `cli/` — all `log::` → `tracing::` [P]
 
 **Dependencies**: WP03
 **Parallel opportunities**: All service migrations (T020–T025) are independent and can be done in parallel within the WP
