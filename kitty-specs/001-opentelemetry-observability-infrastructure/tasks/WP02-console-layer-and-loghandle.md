@@ -1,7 +1,7 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
@@ -272,6 +272,7 @@ _To be filled after implementation._
 - 2026-02-14T17:57:03Z – claude-opus – shell_pid=3806303 – lane=for_review – Ready for review: Console Layer with actor pattern, FieldVisitor, SpanFields, ConsoleActor, LogHandle/LogReader, pretty/JSON formatting, file and Unix socket sinks. 7/7 tests pass, clippy clean.
 - 2026-02-14T23:23:47Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
 - 2026-02-14T23:24:53Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
+- 2026-02-14T23:59:59Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
 
 ## Review Feedback
 
