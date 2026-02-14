@@ -1,17 +1,21 @@
 ---
-work_package_id: "WP01"
-title: "Proto Definitions and Workspace Feature Scaffolding"
-lane: "planned"
+work_package_id: WP01
+title: Proto Definitions and Workspace Feature Scaffolding
+lane: "doing"
 dependencies: []
-subtasks: ["T001", "T002", "T003", "T004", "T005", "T006", "T007", "T008"]
+base_branch: master
+base_commit: 2f8e0db9ee69cc731eb8db59f46a6f4a973b5fdc
+created_at: '2026-02-14T02:33:32.656302+00:00'
+subtasks: [T001, T002, T003, T004, T005, T006, T007, T008]
+shell_pid: "3594144"
 history:
-  - date: "2026-02-14"
-    action: "created"
-    agent: "claude"
-  - date: "2026-02-14"
-    action: "updated"
-    agent: "claude"
-    note: "Restructured for otel/nats feature split"
+- date: '2026-02-14'
+  action: created
+  agent: claude
+- date: '2026-02-14'
+  action: updated
+  agent: claude
+  note: Restructured for otel/nats feature split
 ---
 
 # WP01: Proto Definitions and Workspace Feature Scaffolding
