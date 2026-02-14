@@ -43,13 +43,13 @@
 **Goal**: Implement the custom `tracing::Layer` with actor pattern, replacing `feos_logger`. Preserve `LogHandle`/`LogReader` API for gRPC streaming.
 
 **Subtasks**: T007–T013
-- [ ] T007: Implement `FieldVisitor` — extract structured fields and message from `tracing::Event`
-- [ ] T008: Implement `SpanFields` extension storage and `on_new_span`/`on_record` for span context
-- [ ] T009: Implement `ConsoleActor` — background tokio task owning history `VecDeque`, broadcast sender, and I/O sinks
-- [ ] T010: Implement `ConsoleLayer` — `tracing::Layer` with `on_event()` doing field extraction + `mpsc::try_send()`
-- [ ] T011: Implement `LogHandle` and `LogReader` — history snapshot via oneshot, live stream via broadcast
-- [ ] T012: Implement output formatting — pretty (colored via `nu-ansi-term`) and JSON modes
-- [ ] T013: Implement file sink and Unix socket sink in the actor
+- [x] T007: Implement `FieldVisitor` — extract structured fields and message from `tracing::Event`
+- [x] T008: Implement `SpanFields` extension storage and `on_new_span`/`on_record` for span context
+- [x] T009: Implement `ConsoleActor` — background tokio task owning history `VecDeque`, broadcast sender, and I/O sinks
+- [x] T010: Implement `ConsoleLayer` — `tracing::Layer` with `on_event()` doing field extraction + `mpsc::try_send()`
+- [x] T011: Implement `LogHandle` and `LogReader` — history snapshot via oneshot, live stream via broadcast
+- [x] T012: Implement output formatting — pretty (colored via `nu-ansi-term`) and JSON modes
+- [x] T013: Implement file sink and Unix socket sink in the actor
 
 **Dependencies**: WP01
 
