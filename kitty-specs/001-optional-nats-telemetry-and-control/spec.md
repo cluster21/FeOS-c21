@@ -7,7 +7,13 @@
 
 ## Overview
 
-Add an optional NATS JetStream backend to FeOS for centralized telemetry streaming and remote gRPC-over-NATS control. When enabled, FeOS publishes all log output, VM/container lifecycle events, and gRPC audit trails to configurable NATS subjects. The full gRPC API surface (~40 RPCs across VMService, ContainerService, HostService, ImageService) is proxied over NATS request/reply, enabling remote orchestration without direct TCP connectivity. OpenTelemetry-compatible structured attributes are attached to all telemetry events via an OTel export sink added to the existing `feos_logger`. The entire feature is Cargo feature-gated (`nats`) so there is zero compile-time and runtime overhead when disabled.
+Add two independent, Cargo feature-gated capabilities to FeOS:
+
+1. **OpenTelemetry structured observability** (`otel` feature): A standalone OTel layer that enriches `feos_logger` output with OpenTelemetry semantic convention attributes and provides an `OtelExporter` trait for pluggable export backends (stdout OTLP JSON, OTLP gRPC collector, NATS, etc.). Structured telemetry events cover log output, VM/container lifecycle transitions, gRPC audit trails, and host metrics. Usable independently of NATS.
+
+2. **NATS JetStream backend** (`nats` feature, depends on `otel`): An optional NATS transport that publishes OTel telemetry events to configurable NATS subjects via JetStream, and proxies the full gRPC API surface (~40 RPCs across VMService, ContainerService, HostService, ImageService) over NATS request/reply for remote orchestration without direct TCP connectivity. Includes a bounded replay buffer for outage resilience, authorization policy engine, and server-streaming RPC support.
+
+Both features are Cargo feature-gated with zero compile-time and runtime overhead when disabled.
 
 ## User Stories
 
@@ -21,7 +27,10 @@ As a **remote orchestrator**, I want to invoke any FeOS gRPC RPC (create/start/s
 As a **user running FeOS without NATS**, I want the existing gRPC-over-TCP behavior to be 100% preserved when the `nats` Cargo feature is not compiled in or the NATS backend is disabled at runtime, so that I pay zero cost for an unused feature.
 
 ### US-4: Structured Logging with OTel Attributes (P2)
-As a **observability engineer**, I want telemetry events to carry OpenTelemetry semantic convention attributes (service.name, service.instance.id, log.iostream, etc.) so that I can ingest them into standard OTel pipelines.
+As an **observability engineer**, I want telemetry events to carry OpenTelemetry semantic convention attributes (service.name, service.instance.id, log.iostream, etc.) so that I can ingest them into standard OTel pipelines.
+
+### US-6: Standalone OTel Observability Without NATS (P2)
+As a **platform engineer**, I want to enable structured OTel logging and metrics export (e.g., to an OTLP collector or stdout) without requiring NATS infrastructure, so that I can use standard observability tooling (Grafana, Loki, Datadog) directly.
 
 ### US-5: Resilient Telemetry During Outages (P2)
 As a **cluster operator**, I want FeOS to buffer telemetry events locally when NATS is unreachable and replay them upon reconnection, so that I don't lose visibility during transient network issues.
@@ -85,9 +94,7 @@ As a **cluster operator**, I want FeOS to buffer telemetry events locally when N
 
 **FR-033**: A thin envelope message SHALL wrap control requests to carry metadata: `correlation_id`, `principal` identity, and `deadline` timeout.
 
-**FR-034**: Server-streaming RPCs (StreamVmEvents, StreamVmConsole, StreamContainerLogs, StreamContainerEvents, StreamKernelLogs, StreamFeOSLogs, WatchImageStatus) SHALL be supported over NATS using a subject-per-stream pattern where the initial request returns a `stream_subject` that the client subscribes to for receiving streamed messages.
-
-**FR-035**: Bidirectional streaming RPCs (StreamVmConsole) SHALL be supported over NATS using paired request/response subjects.
+**FR-034**: Server-streaming RPCs (StreamVmEvents, StreamContainerLogs, StreamContainerEvents, StreamKernelLogs, StreamFeOSLogs, WatchImageStatus) SHALL be supported over NATS using a subject-per-stream pattern where the initial request returns a `stream_subject` that the client subscribes to for receiving streamed messages. StreamVmConsole (bidirectional) is out of scope for v1.
 
 **FR-036**: Control request handling SHALL be idempotent where the underlying gRPC operation is idempotent (Get*, List*, Ping*). Mutating operations (Create*, Start*, Stop*, Delete*, Shutdown, Reboot, Attach*, Detach*) SHALL include a `correlation_id` for deduplication.
 
@@ -103,15 +110,35 @@ As a **cluster operator**, I want FeOS to buffer telemetry events locally when N
 
 **FR-042**: Authorization rejections SHALL generate audit telemetry events.
 
+### OpenTelemetry Layer (standalone)
+
+**FR-060**: A separate `otel` Cargo feature SHALL provide structured OTel observability independent of NATS.
+
+**FR-061**: The OTel layer SHALL define an `OtelExporter` trait with a method `export(&self, event: TelemetryEvent) -> Result<()>` that backends implement to receive structured events.
+
+**FR-062**: A new `feos-otel` crate SHALL provide: OTel semantic convention constants, `TelemetryEvent` construction helpers, the `OtelExporter` trait, a `TelemetrySender` handle (cheaply cloneable, non-blocking), and a consumer loop that dispatches events to registered exporters.
+
+**FR-063**: The `feos_logger` SHALL be modified to forward log entries to the `TelemetrySender` when the `otel` feature is enabled, via an optional `mpsc::Sender<LogEntry>` channel on the logger builder.
+
+**FR-064**: A built-in `StdoutJsonExporter` implementing `OtelExporter` SHALL be provided for development/debugging, writing OTLP-compatible JSON lines to stdout.
+
+**FR-065**: The `feos-nats` crate SHALL implement `OtelExporter` as a `NatsJetStreamExporter` that publishes `TelemetryEvent` messages to NATS JetStream subjects.
+
+**FR-066**: An `[otel]` configuration section SHALL be supported in the TOML config file with: `enabled: bool` (default: false), `exporters: Vec<String>` (list of exporter names to activate, e.g., `["stdout"]`, `["nats"]`), and `service_name: String` (default: "feos").
+
 ### Cargo Feature Gating
 
-**FR-050**: All NATS-related code SHALL be behind a Cargo feature named `nats`.
+**FR-050**: All NATS-related code SHALL be behind a Cargo feature named `nats`. The `nats` feature SHALL depend on the `otel` feature (i.e., enabling `nats` automatically enables `otel`).
 
 **FR-051**: When the `nats` feature is not enabled, zero NATS dependencies SHALL be compiled, and all NATS-related types and functions SHALL be absent from the binary.
 
-**FR-052**: Feature-gated code SHALL use `#[cfg(feature = "nats")]` at module boundaries. Internal code SHALL use trait abstractions or no-op implementations to minimize `#[cfg]` scatter within service logic.
+**FR-052**: Feature-gated code SHALL use `#[cfg(feature = "nats")]` and `#[cfg(feature = "otel")]` at module boundaries. Internal code SHALL use trait abstractions or no-op implementations to minimize `#[cfg]` scatter within service logic.
 
-**FR-053**: The `feos_logger` OTel sink addition SHALL also be feature-gated behind `nats` (or a separate `otel` feature if warranted).
+**FR-053**: The `feos_logger` OTel sink addition SHALL be feature-gated behind the `otel` feature (not `nats`), enabling structured logging without NATS.
+
+**FR-054**: All OTel-related code (exporter trait, telemetry event types, attribute constants, consumer loop) SHALL be behind the `otel` Cargo feature in a new `feos-otel` crate.
+
+**FR-055**: When only the `otel` feature is enabled (without `nats`), the system SHALL support OTel export via non-NATS backends (e.g., stdout JSON). Zero `async-nats` dependencies SHALL be compiled.
 
 ## Non-Functional Requirements
 
@@ -158,6 +185,11 @@ As a **cluster operator**, I want FeOS to buffer telemetry events locally when N
 **SC-007**: Authorization policy correctly permits/denies control requests per policy rules.
 
 **SC-008**: Binary size with `nats` feature disabled is within 1% of current baseline.
+
+## Clarifications
+
+### Session 2026-02-14
+- Q: FR-034 lists StreamVmConsole as server-streaming, FR-035 describes it as bidirectional, Out of Scope defers it — which is correct? → A: StreamVmConsole is OUT OF SCOPE for v1. FR-034 corrected to remove it; FR-035 removed.
 
 ## Out of Scope
 

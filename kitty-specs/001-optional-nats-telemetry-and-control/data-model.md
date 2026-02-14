@@ -2,6 +2,16 @@
 
 ## Configuration Entities
 
+### OtelConfig
+
+Top-level configuration for the OTel layer, deserialized from a TOML `[otel]` section. Independent of NATS.
+
+| Field | Type | Default | Constraints |
+|---|---|---|---|
+| `enabled` | `bool` | `false` | |
+| `service_name` | `String` | `"feos"` | Non-empty |
+| `exporters` | `Vec<String>` | `[]` | Valid exporter names (e.g., `"stdout"`, `"nats"`) |
+
 ### NatsBackendConfig
 
 Top-level configuration for the NATS backend, deserialized from a TOML `[nats]` section.
@@ -176,6 +186,60 @@ Individual item published to a stream subject.
 
 ## Runtime Entities (Rust-only, not protobuf)
 
+### OtelExporter (trait)
+
+Pluggable export backend for telemetry events. Defined in `feos-otel`.
+
+```rust
+#[async_trait]
+pub trait OtelExporter: Send + Sync {
+    async fn export(&self, event: &TelemetryEvent) -> Result<()>;
+    fn name(&self) -> &str;
+}
+```
+
+Implementations:
+- `StdoutJsonExporter` (in `feos-otel`): Writes OTLP-compatible JSON lines to stdout
+- `NatsJetStreamExporter` (in `feos-nats`): Publishes to NATS JetStream subjects
+
+### TelemetrySender
+
+Cheaply cloneable, non-blocking handle for submitting telemetry events. Defined in `feos-otel`.
+
+| Field | Type | Description |
+|---|---|---|
+| `inner` | `Option<mpsc::Sender<TelemetryPayload>>` | None = no-op mode |
+
+Methods: `try_send(&self, payload)` (never blocks), `noop() -> Self`, `is_active() -> bool`
+
+### TelemetryConsumer
+
+Async loop that receives events from `TelemetrySender` and dispatches to registered `OtelExporter` instances. Defined in `feos-otel`.
+
+| Field | Type | Description |
+|---|---|---|
+| `rx` | `mpsc::Receiver<TelemetryPayload>` | Event receiver from sender handles |
+| `exporters` | `Vec<Box<dyn OtelExporter>>` | Registered export backends |
+
+### StdoutJsonExporter
+
+Built-in exporter writing OTLP-compatible JSON lines to stdout. Defined in `feos-otel`.
+
+| Field | Type | Description |
+|---|---|---|
+| `writer` | `Stdout` | Stdout handle |
+
+### NatsJetStreamExporter
+
+NATS JetStream exporter implementing `OtelExporter`. Defined in `feos-nats`. Publishes events to per-kind NATS subjects and uses `ReplayBuffer` for outage resilience.
+
+| Field | Type | Description |
+|---|---|---|
+| `jetstream` | `async_nats::jetstream::Context` | JetStream context |
+| `subjects` | `SubjectBuilder` | Subject construction |
+| `replay_buffer` | `ReplayBuffer` | Bounded buffer for outage resilience |
+| `connectivity` | `Arc<Mutex<ConnectivityState>>` | Connection state |
+
 ### ReplayBuffer
 
 | Field | Type | Description |
@@ -215,6 +279,9 @@ Methods: `telemetry_logs()`, `telemetry_lifecycle_vm(vm_id)`, `telemetry_lifecyc
 ## Entity Relationships
 
 ```
+OtelConfig
+└── exporters list → selects OtelExporter implementations
+
 NatsBackendConfig
 ├── AuthConfig
 ├── TlsConfig
@@ -222,10 +289,20 @@ NatsBackendConfig
     └── AuthorizationPolicy
         └── AuthzRule[]
 
-NatsBackend (runtime)
+OTel Layer (feos-otel, standalone)
+├── TelemetrySender (cheaply cloneable mpsc handle)
+│   └── TelemetryConsumer (async loop)
+│       ├── dispatches to Vec<Box<dyn OtelExporter>>
+│       │   ├── StdoutJsonExporter (built-in)
+│       │   └── NatsJetStreamExporter (from feos-nats, when nats feature enabled)
+│       └── receives TelemetryEvent (LOG | LIFECYCLE | AUDIT | HEALTH | BUFFER_OVERFLOW)
+├── OTel attribute constants (attributes.rs)
+└── TelemetryEvent construction helpers (events.rs)
+
+NatsBackend (feos-nats, depends on feos-otel)
 ├── SubjectBuilder (from config)
-├── TelemetrySender -> TelemetryPublisher
-│   ├── publishes TelemetryEvent (LOG | LIFECYCLE | AUDIT | HEALTH | BUFFER_OVERFLOW)
+├── NatsJetStreamExporter (implements OtelExporter)
+│   ├── publishes to JetStream per-kind subjects
 │   └── ReplayBuffer (on publish failure)
 │       └── BufferedEvent[]
 ├── ControlIngress
@@ -234,7 +311,7 @@ NatsBackend (runtime)
 │   ├── dispatches to tonic service implementations
 │   └── publishes ControlResponse / StreamSetupResponse
 └── ConnectivityState
-    └── emits HealthPayload events
+    └── emits HealthPayload events via TelemetrySender
 ```
 
 ## OTel Semantic Convention Attributes

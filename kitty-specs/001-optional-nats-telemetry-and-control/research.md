@@ -28,21 +28,23 @@
 
 ## Decision 4: OpenTelemetry Integration Depth
 
-**Decision**: Use OTel semantic convention attribute names as string constants, defined locally in the codebase. Do NOT depend on the `opentelemetry` or `opentelemetry-semantic-conventions` crates.
-**Rationale**: We only need the attribute key names (e.g., `"service.name"`, `"service.instance.id"`, `"log.iostream"`, `"log.body"`) to tag telemetry events. The full `opentelemetry` crate brings in a large dependency tree (tracing, SDK, exporters) that we don't need. The attribute names are stable strings defined in the OTel specification -- we can define them as `const &str` values with zero dependencies.
+**Decision**: Create a standalone `feos-otel` crate providing an `OtelExporter` trait, `TelemetrySender`, consumer loop, OTel semantic convention attribute constants (as `const &str`), and a built-in `StdoutJsonExporter`. Do NOT depend on the `opentelemetry` or `opentelemetry-semantic-conventions` crates. OTel attribute key names are stable strings that we define locally.
+**Rationale**: The user wants OTel structured observability usable independently of NATS — e.g., exporting to an OTLP collector, Grafana Loki, or stdout without requiring NATS infrastructure. A dedicated `feos-otel` crate with a pluggable `OtelExporter` trait enables this cleanly. The trait's `export(&self, event: TelemetryEvent) -> Result<()>` method is implemented by `StdoutJsonExporter` (built-in) and `NatsJetStreamExporter` (in `feos-nats`). The full `opentelemetry` SDK is still avoided — we only need attribute key strings, not the SDK pipeline.
 **Alternatives Rejected**:
 - Full `opentelemetry` SDK: Massive dependency tree, requires `tracing` integration, would force a logger rewrite
 - `opentelemetry-semantic-conventions` crate alone: Still pulls in `opentelemetry` core as a dependency; the attribute names are just strings we can define ourselves
 - No OTel attributes at all: Loses interoperability with standard observability pipelines
+- OTel code embedded in feos-nats: Would make OTel unusable without NATS infrastructure
 
 ## Decision 5: Feature Gating Strategy
 
-**Decision**: Single `nats` Cargo feature propagated through the workspace. The `feos` binary crate has `nats = ["feos-nats", "feos-proto/nats"]`. A new `feos-nats` crate is optional (`optional = true`). Proto compilation of NATS-specific `.proto` files is gated on `feos-proto`'s `nats` feature. The OTel logger sink lives in `feos-nats` (not in `feos-utils`) to keep all NATS code in one place.
-**Rationale**: Module-level feature gating is cleaner than scattered `#[cfg]` attributes. Making `feos-nats` an optional crate means zero compilation when disabled. Putting the OTel sink in `feos-nats` rather than `feos-utils` avoids adding conditional dependencies to the utils crate.
+**Decision**: Two Cargo features: `otel` and `nats`. The `nats` feature depends on `otel` (enabling `nats` automatically enables `otel`). Two new crates: `feos-otel` (standalone OTel layer, optional behind `otel` feature) and `feos-nats` (NATS transport, optional behind `nats` feature, depends on `feos-otel`). Proto compilation is split: `nats_telemetry.proto` gated on `feos-proto/otel`, `nats_control.proto` gated on `feos-proto/nats`. The `feos_logger` gets a simple optional `mpsc::Sender<LogEntry>` channel (no feature gate needed in `feos-utils`, just `Option<T>`).
+**Rationale**: Separating OTel from NATS enables structured observability without requiring NATS infrastructure. Operators can use `--features otel` alone for stdout OTLP JSON or OTLP gRPC collector export, then add `--features nats` for NATS JetStream publishing. Each crate is self-contained: `feos-otel` has zero async-nats deps, `feos-nats` has zero compile cost when disabled.
 **Alternatives Rejected**:
-- Separate `otel` and `nats` features: Over-engineering; OTel attributes are only useful with NATS transport in this context
+- Single `nats` feature bundling everything: OTel would be unusable without NATS infrastructure
 - Feature flags in each service crate: Too many `#[cfg]` touchpoints, hard to maintain
 - Runtime-only disable (always compile): Violates the zero-overhead requirement
+- OTel sink in `feos-utils`: Would add conditional dependencies to a shared crate; cleaner to keep in `feos-otel`
 
 ## Decision 6: Replay Buffer Design
 
@@ -73,12 +75,13 @@
 
 ## Decision 9: Logger Sink Architecture
 
-**Decision**: Add a `TelemetrySender` channel to `feos_logger::LoggerActor`. When NATS is enabled, the `LoggerActor` additionally sends each `LogEntry` through a `TelemetrySender` (mpsc channel) to the NATS telemetry publisher. The `TelemetrySender` is a no-op when NATS is disabled or not compiled. The existing stdout + broadcast behavior is completely unchanged.
-**Rationale**: Minimal modification to the existing logger. The `TelemetrySender` uses `try_send` so it never blocks the logger actor. The NATS telemetry consumer receives log entries and publishes them as `TelemetryEvent` messages with OTel attributes. This keeps the logger and NATS concerns separated.
+**Decision**: Add an optional `mpsc::Sender<LogEntry>` channel to `feos_logger::LoggerActor`. When the `otel` feature is enabled, the binary crate creates the channel, passes the sender to `feos_logger::Builder`, and passes the receiver to the `feos-otel` consumer loop. The `LoggerActor` calls `try_send()` on the channel for each log entry (never blocks). The `feos-otel` consumer converts `LogEntry` values into `TelemetryEvent` messages and dispatches them to registered `OtelExporter` implementations. The existing stdout + broadcast behavior is completely unchanged. No new dependencies are added to `feos-utils`.
+**Rationale**: Minimal modification to the existing logger. The channel is a plain `tokio::sync::mpsc` type already available in `feos-utils`. The `feos-otel` crate (not `feos-utils`) does the OTel enrichment, keeping concerns separated. When only `otel` is enabled, events go to `StdoutJsonExporter`; when `nats` is also enabled, `NatsJetStreamExporter` is registered as an additional exporter.
 **Alternatives Rejected**:
 - Replace `feos_logger` with `tracing` + `tracing-subscriber`: Massive refactor touching every `log::info!()` call across all crates; high risk, out of scope
 - Add a `broadcast::Receiver` in the NATS module: Would require NATS code to depend on logger internals; coupling too tight
 - Separate logging pipeline: Would miss log messages; we want ALL logs forwarded
+- Logger depends on `feos-otel`: Would create a circular dependency since `feos-otel` uses logger types; the mpsc channel decouples them
 
 ## Decision 10: Lifecycle Event Capture
 
