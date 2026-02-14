@@ -1,7 +1,7 @@
 ---
 work_package_id: WP07
 title: System and Workload Metrics
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 880508ad5a84e2531b8a4794a063bc2e7ae8a3a4
@@ -259,3 +259,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T21:31:27Z – claude-opus – shell_pid=418578 – lane=doing – Assigned agent via workflow command
+- 2026-02-14T21:35:10Z – claude-opus – shell_pid=418578 – lane=for_review – Ready for review: System/workload metrics, /proc parsers, MetricsCatalog
