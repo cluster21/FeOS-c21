@@ -107,10 +107,13 @@ in
 
     firmware = {
       package = lib.mkOption {
-        type = lib.types.package;
-        default = pkgs.rust-hypervisor-firmware;
-        defaultText = lib.literalExpression "pkgs.rust-hypervisor-firmware";
-        description = "The rust-hypervisor-firmware package for cloud-hypervisor.";
+        type = lib.types.path;
+        default = pkgs.fetchurl {
+          url = "https://github.com/cloud-hypervisor/rust-hypervisor-firmware/releases/download/0.4.2/hypervisor-fw";
+          hash = "sha256-WMFGE7xmBnI/GBJNAPujRk+vMx1ssGp//lbeYtgHEkA=";
+        };
+        defaultText = lib.literalExpression "fetchurl { ... }";
+        description = "The hypervisor firmware binary for cloud-hypervisor.";
       };
     };
 
@@ -180,14 +183,14 @@ in
     # Install hypervisor firmware where FeOS expects it
     environment.etc = lib.mkIf cfg.cloudHypervisor.enable {
       "feos/hypervisor-fw" = {
-        source = "${cfg.firmware.package}/share/firmware/hypervisor-fw";
+        source = "${cfg.firmware.package}";
       };
     };
 
     # Symlink firmware to the path cloud-hypervisor expects
     system.activationScripts.feos-firmware = lib.mkIf cfg.cloudHypervisor.enable ''
       mkdir -p /usr/share/cloud-hypervisor
-      ln -sfn ${cfg.firmware.package}/share/firmware/hypervisor-fw /usr/share/cloud-hypervisor/hypervisor-fw
+      ln -sfn ${cfg.firmware.package} /usr/share/cloud-hypervisor/hypervisor-fw
     '';
 
     # -- Required directories --

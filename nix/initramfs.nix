@@ -20,7 +20,7 @@
   feos,
   cloud-hypervisor,
   youki,
-  rust-hypervisor-firmware,
+  hypervisor-firmware,
   kernel ? null,
   cpio,
   zstd,
@@ -35,78 +35,65 @@ runCommand "feos-initramfs"
     ];
 
     passthru = {
-      inherit
-        feos
-        cloud-hypervisor
-        youki
-        rust-hypervisor-firmware
-        ;
+      inherit feos cloud-hypervisor youki;
     };
   }
   ''
-      # Create the rootfs directory tree
-      rootfs=$TMPDIR/rootfs
-      mkdir -p $rootfs
+    # Create the rootfs directory tree
+    rootfs=$TMPDIR/rootfs
+    mkdir -p $rootfs
 
-      # Directory structure matching FeOS expectations
-      mkdir -p $rootfs/{bin,etc,var,lib,run,tmp}
-      mkdir -p $rootfs/{proc,dev,sys}
-      mkdir -p $rootfs/var/lib/feos
-      mkdir -p $rootfs/usr/{bin,lib,sbin,local}
-      mkdir -p $rootfs/usr/share/cloud-hypervisor
-      mkdir -p $rootfs/usr/share/youki
-      mkdir -p $rootfs/usr/share/feos
-      mkdir -p $rootfs/usr/local/ssl/certs
-      mkdir -p $rootfs/etc/feos
+    # Directory structure matching FeOS expectations
+    mkdir -p $rootfs/{bin,etc,var,lib,run,tmp}
+    mkdir -p $rootfs/{proc,dev,sys}
+    mkdir -p $rootfs/var/lib/feos
+    mkdir -p $rootfs/usr/{bin,lib,sbin,local}
+    mkdir -p $rootfs/usr/share/cloud-hypervisor
+    mkdir -p $rootfs/usr/share/youki
+    mkdir -p $rootfs/usr/share/feos
+    mkdir -p $rootfs/usr/local/ssl/certs
+    mkdir -p $rootfs/etc/feos
 
-      # Install FeOS binary (statically linked, no library deps)
-      cp ${feos}/bin/feos $rootfs/bin/feos
-      chmod 755 $rootfs/bin/feos
+    # Install FeOS binary (statically linked, no library deps)
+    cp ${feos}/bin/feos $rootfs/bin/feos
+    chmod 755 $rootfs/bin/feos
 
-      # Create /init symlink (kernel starts /init by default)
-      ln -s bin/feos $rootfs/init
+    # Create /init symlink (kernel starts /init by default)
+    ln -s bin/feos $rootfs/init
 
-      # Install cloud-hypervisor
-      cp ${cloud-hypervisor}/bin/cloud-hypervisor $rootfs/bin/cloud-hypervisor
-      chmod 755 $rootfs/bin/cloud-hypervisor
+    # Install cloud-hypervisor
+    cp ${cloud-hypervisor}/bin/cloud-hypervisor $rootfs/bin/cloud-hypervisor
+    chmod 755 $rootfs/bin/cloud-hypervisor
 
-      # Install hypervisor firmware
-      cp ${rust-hypervisor-firmware}/share/firmware/hypervisor-fw $rootfs/usr/share/cloud-hypervisor/hypervisor-fw
+    # Install hypervisor firmware
+    cp ${hypervisor-firmware} $rootfs/usr/share/cloud-hypervisor/hypervisor-fw
 
-      # Install youki container runtime
-      cp ${youki}/bin/youki $rootfs/bin/youki
-      chmod 755 $rootfs/bin/youki
+    # Install youki container runtime
+    cp ${youki}/bin/youki $rootfs/bin/youki
+    chmod 755 $rootfs/bin/youki
 
-    # Install kernel for nested VMs (if provided)
     ${lib.optionalString (kernel != null) ''
+      # Install kernel for nested VMs
       cp ${kernel}/bzImage $rootfs/usr/share/feos/vmlinuz
     ''}
 
-      # SSL certificates (needed for OCI registry pulls)
-      cp -rL ${cacert}/etc/ssl/certs/* $rootfs/usr/local/ssl/certs/ || true
+    # SSL certificates (needed for OCI registry pulls)
+    cp -rL ${cacert}/etc/ssl/certs/* $rootfs/usr/local/ssl/certs/ || true
 
-      # Basic network configuration
-      cat > $rootfs/etc/hosts <<EOF
-      127.0.0.1    localhost
-      127.0.1.1    feos
-      ::1          localhost feos
-      EOF
+    # Basic network configuration
+    printf '%s\n' "127.0.0.1    localhost" "127.0.1.1    feos" "::1          localhost feos" > $rootfs/etc/hosts
+    echo "feos" > $rootfs/etc/hostname
+    echo "nameserver 2001:4860:4860::6464" > $rootfs/etc/resolv.conf
 
-      echo "feos" > $rootfs/etc/hostname
+    # Create the initramfs cpio archive compressed with zstd
+    mkdir -p $out
 
-      cat > $rootfs/etc/resolv.conf <<EOF
-      nameserver 2001:4860:4860::6464
-      EOF
+    # Uncompressed version (used for nested VM initramfs inside the image)
+    (cd $rootfs && find . -print0 | sort -z | cpio --quiet -o -H newc -R +0:+0 --reproducible --null > $out/initramfs)
 
-      # Create the initramfs cpio archive compressed with zstd
-      mkdir -p $out
+    # Compressed version (used for booting)
+    zstd -3 < $out/initramfs > $out/initramfs.zst
 
-      # Uncompressed version (used for nested VM initramfs inside the image)
-      (cd $rootfs && find . -print0 | sort -z | cpio --quiet -o -H newc -R +0:+0 --reproducible --null > $out/initramfs)
-
-      # Compressed version (used for booting)
-      zstd -3 < $out/initramfs > $out/initramfs.zst
-
-      # Also provide just the rootfs tree for inspection
-      cp -a $rootfs $out/rootfs
+    # Also provide just the rootfs tree for inspection
+    cp -a $rootfs $out/rootfs
   ''

@@ -3,6 +3,10 @@
 # Uses direct kernel boot (-kernel + -initrd) to launch FeOS in a VM.
 # This avoids needing UEFI firmware for quick testing.
 #
+# Networking uses passt (Plug A Simple Socket Transport) which provides
+# full IPv6 support including Router Advertisements and DHCPv6 — required
+# by FeOS's network initialization. passt runs unprivileged (no root needed).
+#
 # Usage:
 #   nix run .#vm                    # launch with defaults
 #   nix run .#vm -- --memory 4G     # override memory
@@ -10,13 +14,14 @@
 #
 # The VM exposes:
 #   - Serial console on the terminal (interactive)
-#   - gRPC API port forwarded: host:11337 -> guest:1337
-#   - SSH-style port forwarding: host:10022 -> guest:22
+#   - gRPC API: connect to the guest's IPv6 address on port 1337
+#   - All guest ports are accessible via the host's network stack (passt)
 
 {
   lib,
   writeShellApplication,
   qemu,
+  passt,
   kernel,
   initramfs,
 }:
@@ -24,7 +29,10 @@
 writeShellApplication {
   name = "feos-vm";
 
-  runtimeInputs = [ qemu ];
+  runtimeInputs = [
+    qemu
+    passt
+  ];
 
   text = ''
     # Defaults
@@ -78,12 +86,54 @@ writeShellApplication {
     KERNEL="${kernel}/bzImage"
     INITRD="${initramfs}/initramfs.zst"
 
+    # Create a temporary directory for the passt socket
+    PASST_DIR=$(mktemp -d --tmpdir feos-vm.XXXXXX)
+    PASST_SOCK="$PASST_DIR/passt.sock"
+    PASST_PID="$PASST_DIR/passt.pid"
+
+    cleanup() {
+      if [ -f "$PASST_PID" ]; then
+        kill "$(cat "$PASST_PID")" 2>/dev/null || true
+      fi
+      rm -rf "$PASST_DIR"
+    }
+    trap cleanup EXIT
+
+    # Start passt in the background.
+    # passt provides:
+    #   - Router Advertisements (NDP) for IPv6 SLAAC
+    #   - DHCPv6 server (assigns the host's IPv6 address to the guest)
+    #   - Full IPv4/IPv6 connectivity without root
+    #   - Port forwarding: all guest ports are reachable from host
+    #
+    # --tcp-ports and --udp-ports forward specific ports.
+    # By default, passt forwards all ports.
+    passt \
+      --socket "$PASST_SOCK" \
+      --pid "$PASST_PID" \
+      --foreground &
+    PASST_BG_PID=$!
+
+    # Wait for the socket to appear
+    for i in $(seq 1 30); do
+      if [ -S "$PASST_SOCK" ]; then
+        break
+      fi
+      sleep 0.1
+    done
+
+    if [ ! -S "$PASST_SOCK" ]; then
+      echo "ERROR: passt socket not created after 3s"
+      exit 1
+    fi
+
     echo "Starting FeOS test VM..."
     echo "  Kernel:  $KERNEL"
     echo "  Initrd:  $INITRD"
     echo "  Memory:  $MEMORY"
     echo "  CPUs:    $CPUS"
-    echo "  gRPC:    localhost:11337 -> guest:1337"
+    echo "  Network: passt (IPv6 with RA + DHCPv6)"
+    echo "  gRPC:    connect to guest IPv6 address on port 1337"
     echo ""
     echo "Press Ctrl-A X to exit QEMU"
     echo ""
@@ -99,7 +149,7 @@ writeShellApplication {
       -nographic \
       -serial mon:stdio \
       -device virtio-net-pci,netdev=net0 \
-      -netdev user,id=net0,hostfwd=tcp::11337-:1337 \
+      -netdev stream,id=net0,server=off,addr.type=unix,addr.path="$PASST_SOCK" \
       -device virtio-rng-pci \
       -no-reboot \
       "''${EXTRA_ARGS[@]}"

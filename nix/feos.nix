@@ -8,9 +8,13 @@
   pkg-config,
   stdenv,
   git,
+  pkgsCross,
 }:
 
 let
+  # Musl cross-compilation toolchain for static linking
+  muslCC = pkgsCross.musl64.stdenv.cc;
+
   # Source filtering: include Rust sources, proto files, migrations, and .sqlx
   srcFilter =
     path: type:
@@ -35,35 +39,44 @@ let
     filter = srcFilter;
   };
 
+  # When targeting musl, we need the musl C compiler for vendored OpenSSL.
+  # The env var names use the target triple with hyphens replaced by underscores.
+  muslEnv = lib.optionalAttrs (!buildCli) {
+    CARGO_BUILD_TARGET = "x86_64-unknown-linux-musl";
+
+    # Tell cargo/cc-rs to use the musl C compiler for the target
+    CC_x86_64_unknown_linux_musl = "${muslCC}/bin/${muslCC.targetPrefix}cc";
+    AR_x86_64_unknown_linux_musl = "${muslCC}/bin/${muslCC.targetPrefix}ar";
+    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = "${muslCC}/bin/${muslCC.targetPrefix}cc";
+
+    # OpenSSL vendored build needs to find the musl headers
+    # The cc crate will use the CC env var above, which points at musl-gcc
+  };
+
   # Common arguments shared between deps-only and final build
   commonArgs = {
     inherit src version;
     pname = if buildCli then "feos-cli" else "feos";
     strictDeps = true;
 
-    # Target musl for static linking (only for feos binary, CLI can be native)
-    CARGO_BUILD_TARGET = if buildCli then null else "x86_64-unknown-linux-musl";
-
     nativeBuildInputs = [
       protobuf # protoc for tonic-build
       perl # for openssl vendored build
       pkg-config
       git # for build.rs git hash
-    ];
+    ]
+    ++ lib.optional (!buildCli) muslCC;
 
     # Environment variables
     PROTOC = "${protobuf}/bin/protoc";
     SQLX_OFFLINE = "true";
-
-    # Disable git-version feature in Nix builds (no .git dir)
-    # The build.rs handles missing git gracefully
-  };
+  }
+  // muslEnv;
 
   # Build dependencies only (for caching)
   cargoArtifacts = craneLib.buildDepsOnly (
     commonArgs
     // {
-      # Dummy src is used by crane for deps-only builds
       doCheck = false;
     }
   );
@@ -77,6 +90,10 @@ craneLib.buildPackage (
     cargoExtraArgs = if buildCli then "--package feos-cli" else "--package feos";
 
     doCheck = false;
+
+    passthru = {
+      inherit commonArgs cargoArtifacts src;
+    };
 
     meta = {
       description =

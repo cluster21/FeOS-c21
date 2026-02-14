@@ -56,10 +56,12 @@
 
         feosPackage = pkgs.callPackage ./nix/feos.nix {
           inherit craneLib version;
+          inherit (pkgs) pkgsCross;
         };
 
         feosCliPackage = pkgs.callPackage ./nix/feos.nix {
           inherit craneLib version;
+          inherit (pkgs) pkgsCross;
           buildCli = true;
         };
 
@@ -68,12 +70,19 @@
           kernelConfig = ./hack/kernel/config/feos-linux-${kernelVersion}.config;
         };
 
+        # Pre-built hypervisor firmware (cross-compiled to x86_64-none,
+        # not directly buildable as a regular x86_64-linux package)
+        hypervisorFirmware = pkgs.fetchurl {
+          url = "https://github.com/cloud-hypervisor/rust-hypervisor-firmware/releases/download/0.4.2/hypervisor-fw";
+          hash = "sha256-WMFGE7xmBnI/GBJNAPujRk+vMx1ssGp//lbeYtgHEkA=";
+        };
+
         feosInitramfs = pkgs.callPackage ./nix/initramfs.nix {
           feos = feosPackage;
           kernel = feosKernel;
           cloud-hypervisor = pkgs.cloud-hypervisor;
           youki = pkgs.youki;
-          rust-hypervisor-firmware = pkgs.rust-hypervisor-firmware;
+          hypervisor-firmware = hypervisorFirmware;
         };
 
         feosUki = pkgs.callPackage ./nix/uki.nix {
@@ -126,6 +135,35 @@
           };
         };
 
+        # --- Checks (run via `nix flake check`) ---
+        checks = {
+          # Verify the main packages build
+          feos = feosPackage;
+          feos-cli = feosCliPackage;
+          feos-kernel = feosKernel;
+          feos-initramfs = feosInitramfs;
+          feos-uki = feosUki;
+
+          # Cargo fmt check
+          feos-fmt = craneLib.cargoFmt {
+            src = craneLib.path ./.;
+          };
+
+          # Cargo clippy
+          feos-clippy = craneLib.cargoClippy (
+            feosPackage.passthru.commonArgs
+            // {
+              inherit (feosPackage.passthru) cargoArtifacts src;
+              pname = "feos-clippy";
+              cargoClippyExtraArgs = "--all-targets -- -D warnings";
+              doCheck = false;
+            }
+          );
+        };
+
+        # Formatter (run via `nix fmt`)
+        formatter = pkgs.nixfmt;
+
         devShells.default = pkgs.mkShell {
           inputsFrom = [ ];
 
@@ -143,6 +181,7 @@
 
             # VM / testing
             pkgs.qemu
+            pkgs.passt
 
             # gRPC testing
             pkgs.grpcurl
