@@ -1,9 +1,13 @@
 ---
 work_package_id: WP05
 title: OTel Provider Setup and Stdout Exporter
-lane: planned
+lane: "doing"
 dependencies: []
+base_branch: master
+base_commit: 5c008e1db74165a8e7027abc0a2547e58dbd6fb8
+created_at: '2026-02-14T20:22:41.877858+00:00'
 subtasks: [T026, T027, T028, T029, T030, T031]
+shell_pid: "235623"
 history:
 - date: '2026-02-14'
   event: created
