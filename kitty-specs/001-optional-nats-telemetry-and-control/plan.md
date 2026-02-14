@@ -183,8 +183,7 @@ RPC name mapping (examples):
 
 | Subject Pattern | Purpose |
 |---|---|
-| `{prefix}.{node_id}.stream.{correlation_id}` | Ephemeral subject for server-streaming RPC data |
-| `{prefix}.{node_id}.stream.{correlation_id}.done` | Stream completion signal |
+| `{prefix}.{node_id}.stream.{correlation_id}` | Ephemeral subject for server-streaming RPC data. Stream ends when a `StreamItem` with `is_final: true` is published. |
 
 ## gRPC-over-NATS Proxy Design
 
@@ -192,14 +191,14 @@ RPC name mapping (examples):
 
 1. Client publishes `ControlEnvelope` (containing serialized gRPC request + metadata) to `{prefix}.{node_id}.control.{service}.{rpc}` with a NATS reply subject.
 2. Server deserializes envelope, checks authorization, deserializes inner request, calls the local tonic service.
-3. Server serializes the gRPC response, wraps in `ControlEnvelope`, publishes to the reply subject.
+3. Server serializes the gRPC response, wraps in `ControlResponse`, publishes to the reply subject.
 
 ### Server-Streaming RPCs
 
 1. Client publishes `ControlEnvelope` to the control subject with a reply subject.
 2. Server replies with a `StreamSetupResponse` containing an ephemeral `stream_subject`.
-3. Server subscribes to the underlying tonic stream and publishes each item to the `stream_subject`.
-4. Server publishes a completion marker to `{stream_subject}.done` when the stream ends.
+3. Server subscribes to the underlying tonic stream and publishes each item as a `StreamItem` to the `stream_subject`.
+4. Server publishes a final `StreamItem` with `is_final: true` when the stream ends.
 5. Client subscribes to `stream_subject` before sending the initial request (to avoid race).
 
 ### Bidirectional Streaming (StreamVmConsole) -- Out of Scope v1

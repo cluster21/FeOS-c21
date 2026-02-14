@@ -49,7 +49,6 @@ As a **cluster operator**, I want FeOS to buffer telemetry events locally when N
 - `subject_prefix: String` (default: "feos", configurable)
 - `node_id: String` (default: hostname)
 - `jetstream_stream: String` (default: "FEOS")
-- `kv_bucket: String` (default: "FEOS_STATE")
 - `replay_buffer_max_bytes: u64` (default: 256 MiB, max: 1 GiB)
 
 **FR-004**: Authentication configuration SHALL support modes: `disabled`, `nkey`, `jwt`, `userpass`, with corresponding credential paths/values.
@@ -80,13 +79,13 @@ As a **cluster operator**, I want FeOS to buffer telemetry events locally when N
 
 **FR-020**: When NATS is unreachable, telemetry events SHALL be buffered in a bounded in-memory replay buffer.
 
-**FR-021**: Upon reconnection, buffered events SHALL be replayed in order to JetStream with configurable batch size.
+**FR-021**: Upon reconnection, buffered events SHALL be replayed in order to JetStream in batches (implementation default: 64 events per batch).
 
 **FR-022**: Buffer overflow events (when eviction occurs) SHALL be emitted as `BufferOverflowEvent` telemetry.
 
 ### gRPC-over-NATS Control
 
-**FR-030**: All public gRPC RPCs from VMService, ContainerService, and HostService SHALL be invocable via NATS request/reply.
+**FR-030**: All public gRPC RPCs from VMService, ContainerService, HostService, and ImageService SHALL be invocable via NATS request/reply.
 
 **FR-031**: Control subjects SHALL follow the pattern: `{prefix}.{node_id}.control.{service}.{rpc}` where `{service}` is one of `vm`, `container`, `host`, `image` and `{rpc}` is the snake_case RPC name (e.g., `feos.node1.control.vm.create_vm`).
 
@@ -134,7 +133,7 @@ As a **cluster operator**, I want FeOS to buffer telemetry events locally when N
 
 **FR-052**: Feature-gated code SHALL use `#[cfg(feature = "nats")]` and `#[cfg(feature = "otel")]` at module boundaries. Internal code SHALL use trait abstractions or no-op implementations to minimize `#[cfg]` scatter within service logic.
 
-**FR-053**: The `feos_logger` OTel sink addition SHALL be feature-gated behind the `otel` feature (not `nats`), enabling structured logging without NATS.
+**FR-053**: The `feos_logger` OTel sink addition SHALL be activated by the `otel` feature (not `nats`), enabling structured logging without NATS. The logger struct itself uses `Option<mpsc::Sender<LogEntry>>` (always compiled, no `#[cfg]` in feos-utils); the channel is only connected when the `otel` feature's init code runs.
 
 **FR-054**: All OTel-related code (exporter trait, telemetry event types, attribute constants, consumer loop) SHALL be behind the `otel` Cargo feature in a new `feos-otel` crate.
 
