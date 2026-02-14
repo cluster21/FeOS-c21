@@ -106,12 +106,12 @@
 **Goal**: Implement `GrpcMetricsLayer` and `GrpcMetricsService` as a Tower middleware that records request duration, count, and active requests.
 
 **Subtasks**: T032–T037
-- [ ] T032: Implement `GrpcMetrics` struct — create OTel instruments (Histogram, Counter, UpDownCounter) from a `Meter`
-- [ ] T033: Implement `GrpcMetricsLayer` — `tower::Layer` that wraps services with `GrpcMetricsService`
-- [ ] T034: Implement `GrpcMetricsService` — extract service/method from URI path, measure duration, record metrics
-- [ ] T035: Implement `extract_grpc_parts()` — parse `/package.Service/Method` from URI path
-- [ ] T036: Implement `extract_grpc_status()` — read `grpc-status` header from response
-- [ ] T037: Add `feos.telemetry.export.errors` and `feos.telemetry.events.dropped` pipeline health metrics
+- [x] T032: Implement `GrpcMetrics` struct — create OTel instruments (Histogram, Counter, UpDownCounter) from a `Meter`
+- [x] T033: Implement `GrpcMetricsLayer` — `tower::Layer` that wraps services with `GrpcMetricsService`
+- [x] T034: Implement `GrpcMetricsService` — extract service/method from URI path, measure duration, record metrics
+- [x] T035: Implement `extract_grpc_parts()` — parse `/package.Service/Method` from URI path
+- [x] T036: Implement `extract_grpc_status()` — read `grpc-status` header from response
+- [x] T037: Add `feos.telemetry.export.errors` and `feos.telemetry.events.dropped` pipeline health metrics
 
 **Dependencies**: WP05
 
