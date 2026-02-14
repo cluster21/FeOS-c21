@@ -1,7 +1,7 @@
 ---
 work_package_id: WP01
 title: Crate Scaffold and Config
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 2599be088967b017497fc5ddc66672d0a02913b0
@@ -9,7 +9,7 @@ created_at: '2026-02-14T17:24:35.844681+00:00'
 subtasks: [T001, T002, T003, T004, T005, T006]
 shell_pid: "929931"
 agent: "OpenCode"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -262,6 +262,7 @@ _To be filled after implementation._
 - 2026-02-14T23:16:17Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
 - 2026-02-14T23:22:06Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
 - 2026-02-14T23:55:52Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
+- 2026-02-14T23:57:20Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: fixed config parsing for [telemetry] wrapper + bare fallback, added lowercase enum serialization derives/tests
 
 ## Review Feedback
 
@@ -279,4 +280,6 @@ _To be filled after implementation._
 - `[telemetry]` with nested `[telemetry.logging]`, `[telemetry.metrics]`, etc. (fully specified)
 - Empty `[telemetry]` section defaults
 - Bare telemetry TOML (optional compatibility path)
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-14T23:57:20Z -->
 
