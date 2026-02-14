@@ -1,7 +1,7 @@
 ---
 work_package_id: WP01
 title: Crate Scaffold and Config
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: 2599be088967b017497fc5ddc66672d0a02913b0
@@ -9,6 +9,8 @@ created_at: '2026-02-14T17:24:35.844681+00:00'
 subtasks: [T001, T002, T003, T004, T005, T006]
 shell_pid: "929931"
 agent: "OpenCode"
+review_status: "has_feedback"
+reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
   event: created
@@ -258,3 +260,22 @@ _To be filled after implementation._
 - 2026-02-14T17:24:35Z – claude-opus – shell_pid=3679211 – lane=doing – Assigned agent via workflow command
 - 2026-02-14T17:33:27Z – claude-opus – shell_pid=3679211 – lane=for_review – Ready for review: feos-telemetry crate scaffolded with otel/otlp features, TelemetryConfig TOML parsing, init_telemetry stub. All 3 feature combos compile, tests pass, clippy clean.
 - 2026-02-14T23:16:17Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
+- 2026-02-14T23:22:06Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
+
+## Review Feedback
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-14
+
+**Issue 1 (Acceptance criteria mismatch):** `OutputFormat` and `OtlpProtocol` only derive `Deserialize`, but WP01 requires these enums to **serialize** as lowercase strings. Right now they cannot be serialized at all, so the criterion "OutputFormat and OtlpProtocol serialize as lowercase strings" is not met.
+
+**How to fix:** In `feos/telemetry/src/config.rs`, add `serde::Serialize` derives to both enums (and any containing structs if needed later), keeping `#[serde(rename_all = "lowercase")]`. Add a unit test that serializes both enums (e.g., with `serde_json::to_string`) and asserts `"pretty"`, `"json"`, `"grpc"`, `"http"`.
+
+**Issue 2 (Spec/config shape mismatch):** `TelemetryConfig::from_toml()` currently deserializes directly into `TelemetryConfig` (`toml::from_str::<TelemetryConfig>(...)`). This does not actually parse the spec-defined top-level `[telemetry]` section shape from `spec.md` section 4.2; telemetry values under `[telemetry]` are ignored rather than mapped.
+
+**How to fix:** Update parsing to support the real config envelope, e.g. deserialize a small wrapper like `struct Root { #[serde(default)] telemetry: TelemetryConfig }` and return `root.telemetry`. Keep backward compatibility if desired by accepting both bare telemetry TOML and wrapped `[telemetry]` TOML. Add tests for both:
+- `[telemetry]` with nested `[telemetry.logging]`, `[telemetry.metrics]`, etc. (fully specified)
+- Empty `[telemetry]` section defaults
+- Bare telemetry TOML (optional compatibility path)
+
