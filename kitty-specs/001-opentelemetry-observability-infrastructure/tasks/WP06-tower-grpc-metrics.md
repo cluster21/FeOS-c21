@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Tower gRPC Metrics Middleware
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: c64ce0acf275708a96190cbd967f6e520759abf4
@@ -262,3 +262,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T21:13:41Z – claude-opus – shell_pid=323236 – lane=doing – Assigned agent via workflow command
+- 2026-02-14T21:18:31Z – claude-opus – shell_pid=323236 – lane=for_review – Ready for review: Tower gRPC metrics middleware with GrpcMetrics/GrpcMetricsLayer/GrpcMetricsService, helper parsers, and PipelineMetrics
