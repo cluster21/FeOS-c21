@@ -1,14 +1,14 @@
 ---
 work_package_id: WP01
 title: Crate Scaffold and Config
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: 2599be088967b017497fc5ddc66672d0a02913b0
 created_at: '2026-02-14T17:24:35.844681+00:00'
 subtasks: [T001, T002, T003, T004, T005, T006]
-shell_pid: "929931"
-agent: "OpenCode"
+shell_pid: "969487"
+agent: "opencode"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -263,6 +263,7 @@ _To be filled after implementation._
 - 2026-02-14T23:22:06Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
 - 2026-02-14T23:55:52Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
 - 2026-02-14T23:57:20Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: fixed config parsing for [telemetry] wrapper + bare fallback, added lowercase enum serialization derives/tests
+- 2026-02-14T23:59:45Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 
 ## Review Feedback
 
