@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Migrate Core and Utils to Tracing
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: 94b3529b4564e9ff8b069f6164287716edaa197a
@@ -9,6 +9,8 @@ created_at: '2026-02-14T18:11:02.442923+00:00'
 subtasks: [T014, T015, T016, T017, T018, T019]
 shell_pid: "929931"
 agent: "OpenCode"
+review_status: "has_feedback"
+reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
   event: created
@@ -206,3 +208,17 @@ _To be filled after implementation._
 - 2026-02-14T18:11:02Z – claude-opus – shell_pid=3865865 – lane=doing – Assigned agent via workflow command
 - 2026-02-14T18:44:00Z – claude-opus – shell_pid=3865865 – lane=for_review – Ready for review: Migrated core and utils from log to tracing. Wired Console Layer into run_server(). Updated host-service LogHandle. Added spans and structured fields. All crates compile, clippy clean, 7 tests pass.
 - 2026-02-14T23:44:24Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
+- 2026-02-14T23:45:22Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
+
+## Review Feedback
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-14
+
+**Issue 1 (T014 incomplete):** `feos/Cargo.toml` adds `tracing` with `features = ["log"]`, but it does **not** add `tracing-subscriber` as requested in WP03 subtask T014 (always-on dependency in the `feos` crate).
+
+**Why this matters:** The WP acceptance explicitly requires adding both `tracing` and `tracing-subscriber` dependencies in `feos/Cargo.toml` for the core migration/wiring step.
+
+**How to fix:** Add `tracing-subscriber = { workspace = true }` under `[dependencies]` in `feos/Cargo.toml`, then run the workspace build/clippy checks again.
+
