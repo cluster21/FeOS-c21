@@ -134,11 +134,11 @@
 **Goal**: Add OTLP gRPC/HTTP exporter behind the `otlp` Cargo feature flag. Handle tonic version compatibility.
 
 **Subtasks**: T044–T048
-- [ ] T044: Evaluate tonic 0.13→0.14 upgrade feasibility; if breaking, configure OTLP HTTP transport as fallback
-- [ ] T045: Implement OTLP exporter initialization in `otel.rs` — conditional on `otlp` feature + `config.exporters.otlp_enabled`
-- [ ] T046: Configure OTLP log exporter and add to `LoggerProvider`
-- [ ] T047: Configure OTLP span exporter and add to `TracerProvider`
-- [ ] T048: Configure OTLP metric exporter and add to `MeterProvider`; add TLS and header auth support from config
+- [x] T044: Evaluate tonic 0.13→0.14 upgrade feasibility; if breaking, configure OTLP HTTP transport as fallback
+- [x] T045: Implement OTLP exporter initialization in `otel.rs` — conditional on `otlp` feature + `config.exporters.otlp_enabled`
+- [x] T046: Configure OTLP log exporter and add to `LoggerProvider`
+- [x] T047: Configure OTLP span exporter and add to `TracerProvider`
+- [x] T048: Configure OTLP metric exporter and add to `MeterProvider`; add TLS and header auth support from config
 
 **Dependencies**: WP05
 
