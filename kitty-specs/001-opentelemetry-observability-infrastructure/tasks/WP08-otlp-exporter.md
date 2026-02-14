@@ -1,7 +1,7 @@
 ---
 work_package_id: WP08
 title: OTLP Exporter
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 290f2478a9b215bb551be896dbc4ee6b9df19fe8
@@ -211,3 +211,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T21:35:49Z – claude-opus – shell_pid=482127 – lane=doing – Assigned agent via workflow command
+- 2026-02-14T21:42:24Z – claude-opus – shell_pid=482127 – lane=for_review – Ready for review: OTLP HTTP exporters for all 3 signals with auth headers
