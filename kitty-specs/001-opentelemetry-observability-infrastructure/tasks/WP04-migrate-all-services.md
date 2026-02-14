@@ -8,6 +8,7 @@ base_commit: 864925f1fcc2d82d190082eaea005f1d03f88c58
 created_at: '2026-02-14T19:15:40.920075+00:00'
 subtasks: [T020, T021, T022, T023, T024, T025]
 shell_pid: "4163107"
+agent: "claude-opus"
 history:
 - date: '2026-02-14'
   event: created
@@ -221,3 +222,7 @@ spec-kitty implement WP04 --base WP03
 ## Completion Notes
 
 _To be filled after implementation._
+
+## Activity Log
+
+- 2026-02-14T19:15:41Z – claude-opus – shell_pid=4163107 – lane=doing – Assigned agent via workflow command
