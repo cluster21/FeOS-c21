@@ -1,9 +1,13 @@
 ---
 work_package_id: WP03
 title: Migrate Core and Utils to Tracing
-lane: planned
+lane: "doing"
 dependencies: []
+base_branch: master
+base_commit: 94b3529b4564e9ff8b069f6164287716edaa197a
+created_at: '2026-02-14T18:11:02.442923+00:00'
 subtasks: [T014, T015, T016, T017, T018, T019]
+shell_pid: "3865865"
 history:
 - date: '2026-02-14'
   event: created
