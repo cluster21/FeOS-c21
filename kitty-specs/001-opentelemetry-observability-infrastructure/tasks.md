@@ -60,12 +60,12 @@
 **Goal**: Migrate `feos/src/` (main, lib, setup) and `feos/utils/` from `log` to `tracing`. Wire Console Layer into `run_server()`. Enable `tracing`'s `log` compat layer for unmigrated code.
 
 **Subtasks**: T014–T019
-- [ ] T014: Add `tracing` and `tracing-subscriber` deps to `feos` crate `Cargo.toml`; enable `tracing/log` compat feature
-- [ ] T015: Update `feos/src/lib.rs` — replace `feos_logger::Builder` init with `feos_telemetry::init_telemetry()`; wire Console Layer into Registry
-- [ ] T016: Migrate `feos/src/setup.rs` — replace all `log::` macros with `tracing::` macros; add structured fields where appropriate
-- [ ] T017: Migrate `feos/utils/src/` — all modules (network, filesystem, host) from `log::` to `tracing::`
-- [ ] T018: Update `feos` crate to depend on `feos-telemetry` instead of `feos-utils` for logging
-- [ ] T019: Verify existing gRPC log streaming works with new Console Layer via `LogHandle`
+- [x] T014: Add `tracing` and `tracing-subscriber` deps to `feos` crate `Cargo.toml`; enable `tracing/log` compat feature
+- [x] T015: Update `feos/src/lib.rs` — replace `feos_logger::Builder` init with `feos_telemetry::init_telemetry()`; wire Console Layer into Registry
+- [x] T016: Migrate `feos/src/setup.rs` — replace all `log::` macros with `tracing::` macros; add structured fields where appropriate
+- [x] T017: Migrate `feos/utils/src/` — all modules (network, filesystem, host) from `log::` to `tracing::`
+- [x] T018: Update `feos` crate to depend on `feos-telemetry` instead of `feos-utils` for logging
+- [x] T019: Verify existing gRPC log streaming works with new Console Layer via `LogHandle`
 
 **Dependencies**: WP02
 
