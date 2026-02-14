@@ -100,7 +100,7 @@ The telemetry pipeline follows a layered architecture:
 **Key design decisions:**
 
 - **`tracing` as the instrumentation API**: All application code uses `tracing` macros. This provides structured fields, hierarchical spans, and is the Rust ecosystem standard.
-- **Console Layer replaces `feos_logger`**: The existing colored stdout output and in-memory history buffer are reimplemented as a `tracing` Layer, preserving gRPC log streaming and the `LogHandle`/`LogReader` interface.
+- **Console Layer replaces `feos_logger`**: The existing colored stdout output and in-memory history buffer are reimplemented as a `tracing` Layer, preserving gRPC log streaming and the `LogHandle`/`LogReader` interface. The Console Layer supports three output sinks (all independently configurable): stdout (always available), an optional log file, and an optional Unix socket for external log shippers.
 - **OTel Layers are additive**: When the `otel` feature is enabled, additional `tracing` Layers bridge events to the OTel SDK. When disabled, only the Console Layer is compiled in.
 - **Metrics use the OTel Metrics API directly**: The `opentelemetry` metrics API (counters, gauges, histograms) is used directly in application code rather than going through `tracing` events, as `tracing` does not natively model metrics.
 - **Exporter trait extensibility**: Future features (NATS, Datadog, etc.) implement OTel exporter interfaces and plug into the existing provider pipeline without modifying core telemetry code.
@@ -154,6 +154,8 @@ node_id = ""                           # defaults to hostname
 level = "info"                         # trace, debug, info, warn, error
 console_output = true                  # colored stdout (always available)
 console_format = "pretty"             # "pretty" (human) or "json"
+console_file = ""                      # optional file path for log output (e.g. "/var/log/feos.log")
+console_socket = ""                    # optional Unix socket path for external log shipper
 
 [telemetry.metrics]
 enabled = true
@@ -235,12 +237,18 @@ Local spans carry:
    - `TracerProvider::shutdown()`, `LoggerProvider::shutdown()`, `MeterProvider::shutdown()`
    - Console Layer stops naturally when the subscriber is dropped
 
+4. **Binary upgrade (execv)**:
+   - Before `execv`, perform a best-effort flush: call provider `shutdown()` with a short timeout (e.g., 2 seconds)
+   - If flush does not complete within the timeout, proceed with the upgrade regardless — upgrade availability takes priority over telemetry completeness
+   - Log a warning to stderr if flush was incomplete
+
 **Error handling:**
 
 - Telemetry failures must never crash FeOS (PID 1 criticality)
 - Exporter errors are logged to stderr (not through the telemetry pipeline, to avoid recursion)
 - If OTel initialization fails, fall back to Console Layer only with a warning
 - Metric recording failures are silently ignored (OTel SDK default behavior)
+- OTLP exporter retry: use OTel SDK defaults (exponential backoff with jitter, bounded export queue, drop on overflow). No custom retry logic or circuit breaker.
 
 ### 4.5 Configuration & Feature Flags
 
@@ -355,7 +363,15 @@ All metric names follow OTel semantic conventions with the `feos.` namespace pre
 
 ## 10. Open Questions
 
-- [ ] Should the Console Layer support log output to a file in addition to stdout, or is stdout sufficient given that FeOS runs as PID 1 and systemd/journal is not available?
+_No outstanding questions._
+
+## Clarifications
+
+### Session 2026-02-14
+
+- Q: Should the Console Layer support output beyond stdout (file, socket)? → A: Yes — stdout (always), optional file path, and optional Unix socket for external log shippers. All three sinks are independently configurable.
+- Q: What should happen to telemetry during binary upgrade (execv)? → A: Best-effort flush with short timeout before execv; proceed regardless if flush is incomplete.
+- Q: OTLP exporter retry behavior when collector is unreachable? → A: Use OTel SDK defaults (exponential backoff, bounded queue, drop on overflow). No custom logic.
 
 ## 11. References
 
