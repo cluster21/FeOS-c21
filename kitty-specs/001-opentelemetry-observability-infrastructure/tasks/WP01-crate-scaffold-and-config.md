@@ -8,6 +8,7 @@ base_commit: 2599be088967b017497fc5ddc66672d0a02913b0
 created_at: '2026-02-14T17:24:35.844681+00:00'
 subtasks: [T001, T002, T003, T004, T005, T006]
 shell_pid: "3679211"
+agent: "claude-opus"
 history:
 - date: '2026-02-14'
   event: created
@@ -251,3 +252,7 @@ When you believe all acceptance criteria are met:
 ## Completion Notes
 
 _To be filled after implementation._
+
+## Activity Log
+
+- 2026-02-14T17:24:35Z – claude-opus – shell_pid=3679211 – lane=doing – Assigned agent via workflow command
