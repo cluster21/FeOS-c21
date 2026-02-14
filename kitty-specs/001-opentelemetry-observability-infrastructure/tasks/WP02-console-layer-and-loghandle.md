@@ -1,9 +1,13 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: planned
+lane: "doing"
 dependencies: []
+base_branch: master
+base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
+created_at: '2026-02-14T17:51:27.949510+00:00'
 subtasks: [T007, T008, T009, T010, T011, T012, T013]
+shell_pid: "3806303"
 history:
 - date: '2026-02-14'
   event: created
