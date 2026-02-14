@@ -1,9 +1,13 @@
 ---
 work_package_id: WP06
 title: Tower gRPC Metrics Middleware
-lane: planned
+lane: "doing"
 dependencies: []
+base_branch: master
+base_commit: c64ce0acf275708a96190cbd967f6e520759abf4
+created_at: '2026-02-14T21:13:41.141182+00:00'
 subtasks: [T032, T033, T034, T035, T036, T037]
+shell_pid: "323236"
 history:
 - date: '2026-02-14'
   event: created
