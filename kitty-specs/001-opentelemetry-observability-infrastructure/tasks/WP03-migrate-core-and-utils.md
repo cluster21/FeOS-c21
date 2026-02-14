@@ -1,14 +1,14 @@
 ---
 work_package_id: WP03
 title: Migrate Core and Utils to Tracing
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: 94b3529b4564e9ff8b069f6164287716edaa197a
 created_at: '2026-02-14T18:11:02.442923+00:00'
 subtasks: [T014, T015, T016, T017, T018, T019]
-shell_pid: "3865865"
-agent: "claude-opus"
+shell_pid: "929931"
+agent: "OpenCode"
 history:
 - date: '2026-02-14'
   event: created
@@ -205,3 +205,4 @@ _To be filled after implementation._
 
 - 2026-02-14T18:11:02Z – claude-opus – shell_pid=3865865 – lane=doing – Assigned agent via workflow command
 - 2026-02-14T18:44:00Z – claude-opus – shell_pid=3865865 – lane=for_review – Ready for review: Migrated core and utils from log to tracing. Wired Console Layer into run_server(). Updated host-service LogHandle. Added spans and structured fields. All crates compile, clippy clean, 7 tests pass.
+- 2026-02-14T23:44:24Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
