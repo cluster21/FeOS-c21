@@ -1,7 +1,7 @@
 ---
 work_package_id: WP05
 title: OTel Provider Setup and Stdout Exporter
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 5c008e1db74165a8e7027abc0a2547e58dbd6fb8
@@ -238,3 +238,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T20:22:41Z – claude-opus – shell_pid=235623 – lane=doing – Assigned agent via workflow command
+- 2026-02-14T20:30:39Z – claude-opus – shell_pid=235623 – lane=for_review – Ready for review: OTel provider setup with stdout exporters, TelemetryGuard, and Registry wiring
