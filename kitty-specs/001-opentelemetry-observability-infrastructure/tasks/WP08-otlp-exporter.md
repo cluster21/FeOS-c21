@@ -1,9 +1,13 @@
 ---
 work_package_id: WP08
 title: OTLP Exporter
-lane: planned
+lane: "doing"
 dependencies: []
+base_branch: master
+base_commit: 290f2478a9b215bb551be896dbc4ee6b9df19fe8
+created_at: '2026-02-14T21:35:49.426589+00:00'
 subtasks: [T044, T045, T046, T047, T048]
+shell_pid: "482127"
 history:
 - date: '2026-02-14'
   event: created
