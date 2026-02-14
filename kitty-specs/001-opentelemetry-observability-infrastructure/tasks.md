@@ -120,12 +120,12 @@
 **Goal**: Implement the core metric catalog — observable gauge callbacks for system metrics and synchronous instruments for workload metrics.
 
 **Subtasks**: T038–T043
-- [ ] T038: Implement `metrics/system.rs` — `SystemMetrics` struct with observable gauge callbacks for CPU, memory, uptime from `/proc`
-- [ ] T039: Implement `/proc/stat` parser for CPU utilization (delta-based calculation)
-- [ ] T040: Implement `/proc/meminfo` parser for memory usage/total
-- [ ] T041: Implement `metrics/workload.rs` — `WorkloadMetrics` struct with VM, container, image counters/histograms
-- [ ] T042: Implement `metrics/grpc.rs` — re-export `GrpcMetrics` for convenience; register all metric instruments in `metrics/mod.rs`
-- [ ] T043: Implement `metrics/mod.rs` — `MetricsCatalog` struct that owns all instrument handles and keeps observable gauges alive
+- [x] T038: Implement `metrics/system.rs` — `SystemMetrics` struct with observable gauge callbacks for CPU, memory, uptime from `/proc`
+- [x] T039: Implement `/proc/stat` parser for CPU utilization (delta-based calculation)
+- [x] T040: Implement `/proc/meminfo` parser for memory usage/total
+- [x] T041: Implement `metrics/workload.rs` — `WorkloadMetrics` struct with VM, container, image counters/histograms
+- [x] T042: Implement `metrics/grpc.rs` — re-export `GrpcMetrics` for convenience; register all metric instruments in `metrics/mod.rs`
+- [x] T043: Implement `metrics/mod.rs` — `MetricsCatalog` struct that owns all instrument handles and keeps observable gauges alive
 
 **Dependencies**: WP05
 
