@@ -1,7 +1,7 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
@@ -267,3 +267,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T17:51:28Z – claude-opus – shell_pid=3806303 – lane=doing – Assigned agent via workflow command
+- 2026-02-14T17:57:03Z – claude-opus – shell_pid=3806303 – lane=for_review – Ready for review: Console Layer with actor pattern, FieldVisitor, SpanFields, ConsoleActor, LogHandle/LogReader, pretty/JSON formatting, file and Unix socket sinks. 7/7 tests pass, clippy clean.
