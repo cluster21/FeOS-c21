@@ -91,12 +91,12 @@
 **Goal**: Implement OTel SDK initialization behind the `otel` feature flag — Resource, LoggerProvider, TracerProvider, MeterProvider, and the stdout JSON exporter.
 
 **Subtasks**: T026–T031
-- [ ] T026: Implement `otel.rs` — OTel `Resource` construction with semantic convention attributes
-- [ ] T027: Implement `LoggerProvider` setup with `opentelemetry-stdout` log exporter
-- [ ] T028: Implement `TracerProvider` setup with `opentelemetry-stdout` span exporter
-- [ ] T029: Implement `MeterProvider` setup with `PeriodicReader` and `opentelemetry-stdout` metric exporter
-- [ ] T030: Wire OTel layers into the `tracing_subscriber::Registry` — `OpenTelemetryTracingBridge` for logs, `tracing_opentelemetry::layer()` for traces; both `Option<L>` wrapped
-- [ ] T031: Implement `TelemetryGuard` — holds provider handles, implements `Drop` for graceful shutdown flush
+- [x] T026: Implement `otel.rs` — OTel `Resource` construction with semantic convention attributes
+- [x] T027: Implement `LoggerProvider` setup with `opentelemetry-stdout` log exporter
+- [x] T028: Implement `TracerProvider` setup with `opentelemetry-stdout` span exporter
+- [x] T029: Implement `MeterProvider` setup with `PeriodicReader` and `opentelemetry-stdout` metric exporter
+- [x] T030: Wire OTel layers into the `tracing_subscriber::Registry` — `OpenTelemetryTracingBridge` for logs, `tracing_opentelemetry::layer()` for traces; both `Option<L>` wrapped
+- [x] T031: Implement `TelemetryGuard` — holds provider handles, implements `Drop` for graceful shutdown flush
 
 **Dependencies**: WP01
 **Parallel opportunities**: Can run in parallel with WP02–WP04 (different files)
