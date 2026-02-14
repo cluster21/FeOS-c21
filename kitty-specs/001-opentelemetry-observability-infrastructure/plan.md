@@ -100,11 +100,15 @@ Both are `Option<L>` wrapped for feature-gate support (None = no-op layer).
 
 ### PD5. Console Layer Design
 
-Single custom `tracing::Layer` with:
-- `std::sync::Mutex<SharedState>` for history buffer (synchronous, no actor pattern)
-- `broadcast::channel` for live subscribers
-- Internal multi-sink dispatch: stdout, file (`BufWriter`), Unix socket (via mpsc → async writer task)
+Single custom `tracing::Layer` with **actor pattern** (same proven architecture as existing `feos_logger`):
+- `on_event()` extracts fields synchronously via Visitor, then `mpsc::try_send()` (non-blocking, drops on full)
+- Background `ConsoleActor` tokio task owns all mutable state: history `VecDeque`, sequence counter, I/O sinks
+- `broadcast::channel` for live subscribers (fed by the actor)
+- `LogHandle::new_reader()` requests history snapshot from actor via `oneshot` channel (async, no shared mutex)
+- Actor dispatches to sinks: stdout, optional file (`BufWriter`), optional Unix socket
 - Formatting: `nu-ansi-term` for colors, `serde_json` for JSON mode
+
+Lock-free alternatives were evaluated (`crossbeam::ArrayQueue`, `arc-swap` CoW, SPSC ring buffers) — none provides both non-blocking push and history snapshots. The actor pattern provides full async isolation with zero blocking on the `on_event()` hot path.
 
 ### PD6. tonic Version Compatibility
 
@@ -150,5 +154,5 @@ Phase 4: Wiring + Cleanup
 | tonic 0.13 → 0.14 upgrade breaks proto compilation | High | Use OTLP HTTP transport as fallback; isolate tonic upgrade to `otlp` feature |
 | `opentelemetry` 0.31.x has breaking changes before 1.0 | Medium | Pin exact versions in workspace Cargo.toml; version alignment tested in CI |
 | `tracing` migration introduces regressions in log output | Medium | Phased migration with `tracing`'s `log` compat layer; test each service independently |
-| Mutex contention on Console Layer history buffer | Low | Lock held < 1μs (push to VecDeque); monitor with `feos.telemetry.events.dropped` metric |
+| Channel backpressure drops log entries under extreme load | Low | `mpsc::try_send()` drops on full channel; monitor with `feos.telemetry.events.dropped` metric; channel capacity configurable |
 | Observable gauge callbacks block export thread on slow `/proc` reads | Low | `/proc` reads are fast kernel I/O (< 100μs); add timeout if needed |

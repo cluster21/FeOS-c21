@@ -61,37 +61,62 @@ A single custom Layer converts `tracing::Event` to a `LogEntry` struct once, the
 
 ### Architecture
 
+The Console Layer uses an **actor pattern** (same approach as the existing `feos_logger`, adapted for `tracing::Layer`). The `on_event()` hot path is fully non-blocking — it extracts fields synchronously (unavoidable, as `tracing::Event` is borrowed), then does a single `mpsc::try_send()` to hand off to the background actor.
+
 ```
 tracing::Event
     │
     ▼
 ConsoleLayer::on_event()
     │
-    ├── FieldVisitor extracts structured fields → LogEntry
+    ├── FieldVisitor extracts structured fields → LogEntry (synchronous, ~1-5μs)
     │
-    ├── Arc<Mutex<SharedState>> → push to history ring buffer
-    │
-    ├── broadcast::send(entry) → LogHandle/LogReader subscribers
-    │
-    └── write_to_sinks():
-        ├── stdout (synchronous, format: pretty or JSON)
-        ├── file (synchronous, Mutex-protected BufWriter)
-        └── Unix socket (async via mpsc channel to writer task)
+    └── mpsc::try_send(entry) → non-blocking, drops on channel full
+                                    │
+                                    ▼
+                           ConsoleActor (tokio task)
+                                    │
+                    ┌───────────────┼───────────────┐
+                    │               │               │
+                    ▼               ▼               ▼
+              VecDeque history  broadcast::send  write_to_sinks():
+              (ring buffer)    (live subscribers)  ├── stdout
+                                                   ├── file (BufWriter)
+                                                   └── Unix socket
 ```
 
 ### Key Design Choices
 
-- **`std::sync::Mutex`** for history buffer (not `tokio::sync::Mutex`) because `on_event` is synchronous
-- **`Arc<Mutex<SharedState>>`** shared between ConsoleLayer and LogHandle — eliminates the actor pattern's mpsc/oneshot complexity
-- **`LogHandle::new_reader()` becomes synchronous** — reads history directly from shared state, no longer needs async channel round-trip
+- **Actor pattern** — background tokio task owns all mutable state (history buffer, sequence counter) and I/O sinks. The `on_event()` path never blocks.
+- **`mpsc::try_send()`** in `on_event()` — non-blocking; returns immediately. If the channel is full (backpressure), the entry is dropped and `feos.telemetry.events.dropped` is incremented.
+- **`LogHandle::new_reader()` uses oneshot channel** — sends a request to the actor, which clones the history and replies. This keeps history ownership in the actor, avoiding shared mutable state entirely.
+- **`tokio::sync::broadcast`** for live streaming — `broadcast::send()` is non-blocking and handles slow consumers via `Lagged` errors.
 - **`nu-ansi-term`** for coloring (same library `tracing-subscriber` uses internally)
 - **Span context collection** via `ctx.event_scope()` + span extensions storing per-span fields
 
+### Why Actor Pattern Over Shared Mutex
+
+A `std::sync::Mutex<SharedState>` shared between `ConsoleLayer` and `LogHandle` was evaluated. While the lock hold time is sub-microsecond for typical operations, this creates a blocking coupling between the logging hot path and history consumers:
+- A slow `new_reader()` call (cloning large history under lock) blocks concurrent `on_event()` calls
+- Any future sink I/O done under the lock would block logging
+- Lock poisoning from a panic in any consumer would permanently break logging
+
+The actor pattern eliminates all these concerns: the `on_event()` path is a single non-blocking `try_send()`, and the actor owns all state exclusively. This mirrors the existing `feos_logger` architecture, which is proven in production.
+
+### Lock-Free Alternatives Evaluated
+
+- **`crossbeam::ArrayQueue::force_push()`** — NOT truly lock-free; uses CAS spin-loops that can enter infinite loops if a concurrent thread is suspended mid-operation. No snapshot capability.
+- **`arc-swap` with CoW VecDeque** — Excellent snapshot model but requires O(n) clone of entire history on every push. Too expensive for the hot path.
+- **SPSC ring buffers (`ringbuf`, `rtrb`)** — Single consumer only, destructive reads, no history snapshots.
+- **`tokio::sync::broadcast` alone** — Perfect for live streaming but new subscribers cannot access past messages. Insufficient as history buffer.
+
+**Conclusion**: No lock-free crate provides both non-blocking push AND non-destructive history snapshots. The actor pattern (mpsc channel + background task) is the cleanest async-safe solution.
+
 ### LogHandle/LogReader API Preservation
 
-The public API stays the same:
-- `LogHandle::new_reader()` → `LogReader` (now sync instead of async, non-breaking)
-- `LogReader::next()` → `Option<LogEntry>` (async, drains history then follows broadcast)
+The public API stays the same as the existing `feos_logger`:
+- `LogHandle::new_reader()` → `LogReader` (async, requests history snapshot from actor via oneshot)
+- `LogReader::next()` → `Option<LogEntry>` (async, drains history snapshot then follows broadcast)
 - `LogEntry` gains new fields: `fields: BTreeMap<String, serde_json::Value>` and `span_context: Vec<SpanInfo>`
 
 The `LogEntry` struct change is additive — gRPC streaming consumers get richer data.
@@ -100,7 +125,7 @@ The `LogEntry` struct change is additive — gRPC streaming consumers get richer
 
 - Multiple composed layers (one per sink) — rejected: each layer would independently extract fields, wasteful
 - Wrapping `tracing_subscriber::fmt::Layer` — rejected: cannot access structured LogEntry for history buffer
-- Actor pattern (like existing feos_logger) — rejected: adds unnecessary async complexity; Mutex is simpler for the buffer use case
+- `Arc<Mutex<SharedState>>` shared between Layer and LogHandle — rejected: creates blocking coupling; actor pattern provides full async isolation
 
 ---
 

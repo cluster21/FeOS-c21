@@ -137,15 +137,20 @@ TelemetryConfig
 ├── SpansConfig
 └── ExportersConfig
 
-ConsoleLayer ──owns──→ Arc<Mutex<SharedState>>
-                           ├── history: VecDeque<LogEntry>
-                           └── seq_counter: u64
+ConsoleLayer ──sends via──→ mpsc::Sender<LogEntry> (non-blocking try_send)
+                                    │
+                                    ▼
+                           ConsoleActor (tokio task, owns all mutable state)
+                              ├── history: VecDeque<LogEntry>
+                              ├── seq_counter: u64
+                              ├── broadcast::Sender<LogEntry>
+                              └── I/O sinks (stdout, file, socket)
 
-LogHandle ──shares──→ Arc<Mutex<SharedState>>
-         ──owns──→ broadcast::Sender<LogEntry>
+LogHandle ──requests via──→ mpsc::Sender<HistoryRequest> → ConsoleActor
+         ──owns──→ broadcast::Sender<LogEntry> (for subscribing new readers)
 
 LogReader ──subscribes──→ broadcast::Receiver<LogEntry>
-         ──drains──→ VecDeque<LogEntry> (snapshot)
+         ──drains──→ VecDeque<LogEntry> (snapshot from actor via oneshot)
 
 GrpcMetricsLayer ──carries──→ GrpcMetrics
 GrpcMetricsService ──carries──→ GrpcMetrics
