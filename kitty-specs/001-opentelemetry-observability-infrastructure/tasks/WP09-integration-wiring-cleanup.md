@@ -1,9 +1,13 @@
 ---
 work_package_id: WP09
 title: Integration Wiring and Cleanup
-lane: planned
+lane: "doing"
 dependencies: []
+base_branch: master
+base_commit: d6892cc4c8c03aa551402822556ec80be8799d2d
+created_at: '2026-02-14T21:44:21.212828+00:00'
 subtasks: [T049, T050, T051, T052, T053, T054, T055]
+shell_pid: "586997"
 history:
 - date: '2026-02-14'
   event: created
