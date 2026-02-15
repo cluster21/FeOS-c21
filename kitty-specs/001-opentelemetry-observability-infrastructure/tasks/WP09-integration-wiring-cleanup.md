@@ -1,14 +1,14 @@
 ---
 work_package_id: WP09
 title: Integration Wiring and Cleanup
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: d6892cc4c8c03aa551402822556ec80be8799d2d
 created_at: '2026-02-14T21:44:21.212828+00:00'
 subtasks: [T049, T050, T051, T052, T053, T054, T055]
-shell_pid: "586997"
-agent: "claude-opus"
+shell_pid: "969487"
+agent: "opencode"
 history:
 - date: '2026-02-14'
   event: created
@@ -279,3 +279,4 @@ _To be filled after implementation._
 ## Activity Log
 
 - 2026-02-14T21:44:21Z – claude-opus – shell_pid=586997 – lane=doing – Assigned agent via workflow command
+- 2026-02-15T01:28:40Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
