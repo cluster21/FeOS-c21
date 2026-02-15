@@ -1,7 +1,7 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
@@ -9,7 +9,7 @@ created_at: '2026-02-14T17:51:27.949510+00:00'
 subtasks: [T007, T008, T009, T010, T011, T012, T013]
 shell_pid: "969487"
 agent: "opencode"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -275,24 +275,27 @@ _To be filled after implementation._
 - 2026-02-14T23:59:59Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
 - 2026-02-15T00:01:28Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: fixed socket sink to use async write_all with reconnect on write errors, corrected dropped_counter semantics to count only TrySendError::Full, removed panic on subscriber install failure
 - 2026-02-15T00:19:28Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
+- 2026-02-15T00:20:43Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 
 ## Review Feedback
 
 **Reviewed by**: Daniel Poelzleithner
 **Status**: ❌ Changes Requested
-**Date**: 2026-02-14
+**Date**: 2026-02-15
 
-**Issue 1 (T013 socket sink reliability bug):** The Unix socket writer uses `try_write()` and only checks `is_err()` (`feos/telemetry/src/console_layer.rs`). This can silently drop data because `try_write()` may return `Ok(n)` with `n < line.len()` (partial write), and `WouldBlock` is currently treated as connection failure. That breaks the requirement that the socket sink writes log lines reliably when configured.
+**Issue 1 (required validation fails):** `cargo clippy -p feos-telemetry -- -D warnings` fails with `clippy::uninlined_format_args` in `feos/telemetry/src/console_layer.rs:409`.
 
-**How to fix:** In `socket_writer_task`, switch to an async full-write path (e.g. `tokio::io::AsyncWriteExt::write_all(line.as_bytes()).await`), and handle reconnect only on real connection errors. Keep `WouldBlock`/backpressure as retry behavior rather than resetting the stream.
+Please fix the format string (inline variable style) and re-run clippy until clean, since WP02 completion protocol requires clippy clean with warnings denied.
 
-**Issue 2 (T010 dropped counter semantics mismatch):** `on_event()` increments `dropped_counter` for *any* `try_send` error (`feos/telemetry/src/console_layer.rs:272`), but the WP explicitly defines this counter for events dropped due to **full channel/backpressure**. A closed channel is a different failure mode.
+**Issue 2 (dependency metadata mismatch):** Frontmatter declares `dependencies: []`, but WP02 implementation is explicitly `--base WP01` and code coupling exists with WP03 (`run_server` wiring from WP02) and WP05 (ConsoleLayer composition). Please align dependency declarations to match actual coupling.
 
-**How to fix:** Match on `TrySendError` and increment `dropped_counter` only for `TrySendError::Full(_)`. For `TrySendError::Closed(_)`, log to stderr and return without counting as backpressure drop.
+**Dependency checks summary:**
+- `dependency_check`: no declared dependencies in WP02 frontmatter.
+- `dependent_check`: no WPs currently list WP02 in frontmatter `dependencies`.
+- `verify_instruction`: declarations do not match actual coupling in task docs/code flow.
 
-**Issue 3 (spec safety regression):** `init_telemetry()` calls `set_global_default(...).expect(...)` (`feos/telemetry/src/lib.rs:36`), which can panic. The feature spec requires telemetry failures to never crash FeOS PID 1.
-
-**How to fix:** Return a `Result` from `init_telemetry` (or otherwise handle failure path) and degrade gracefully (console-only/fallback) instead of panicking.
-
-- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-15T00:01:28Z -->
+**Rebase warning (because changes requested and coupled follow-on work exists):**
+After WP02 fixes land, rebase dependent branches:
+- `cd .worktrees/001-opentelemetry-observability-infrastructure-WP03 && git rebase 001-opentelemetry-observability-infrastructure-WP02`
+- `cd .worktrees/001-opentelemetry-observability-infrastructure-WP05 && git rebase 001-opentelemetry-observability-infrastructure-WP02`
 
