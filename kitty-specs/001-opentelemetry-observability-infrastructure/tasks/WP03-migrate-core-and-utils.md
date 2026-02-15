@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Migrate Core and Utils to Tracing
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 94b3529b4564e9ff8b069f6164287716edaa197a
@@ -9,7 +9,7 @@ created_at: '2026-02-14T18:11:02.442923+00:00'
 subtasks: [T014, T015, T016, T017, T018, T019]
 shell_pid: "929931"
 agent: "OpenCode"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -210,6 +210,7 @@ _To be filled after implementation._
 - 2026-02-14T23:44:24Z – OpenCode – shell_pid=929931 – lane=doing – Started review via workflow command
 - 2026-02-14T23:45:22Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
 - 2026-02-15T01:22:25Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
+- 2026-02-15T01:23:21Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: added missing tracing-subscriber dependency to feos crate per T014 and updated lockfile
 
 ## Review Feedback
 
@@ -222,4 +223,6 @@ _To be filled after implementation._
 **Why this matters:** The WP acceptance explicitly requires adding both `tracing` and `tracing-subscriber` dependencies in `feos/Cargo.toml` for the core migration/wiring step.
 
 **How to fix:** Add `tracing-subscriber = { workspace = true }` under `[dependencies]` in `feos/Cargo.toml`, then run the workspace build/clippy checks again.
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-15T01:23:21Z -->
 
