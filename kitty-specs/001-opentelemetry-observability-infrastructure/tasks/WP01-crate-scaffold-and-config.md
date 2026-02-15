@@ -1,7 +1,7 @@
 ---
 work_package_id: WP01
 title: Crate Scaffold and Config
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: 2599be088967b017497fc5ddc66672d0a02913b0
@@ -9,7 +9,7 @@ created_at: '2026-02-14T17:24:35.844681+00:00'
 subtasks: [T001, T002, T003, T004, T005, T006]
 shell_pid: "969487"
 agent: "opencode"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -264,23 +264,23 @@ _To be filled after implementation._
 - 2026-02-14T23:55:52Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
 - 2026-02-14T23:57:20Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: fixed config parsing for [telemetry] wrapper + bare fallback, added lowercase enum serialization derives/tests
 - 2026-02-14T23:59:45Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
+- 2026-02-15T00:02:35Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 
 ## Review Feedback
 
 **Reviewed by**: Daniel Poelzleithner
 **Status**: ❌ Changes Requested
-**Date**: 2026-02-14
+**Date**: 2026-02-15
 
-**Issue 1 (Acceptance criteria mismatch):** `OutputFormat` and `OtlpProtocol` only derive `Deserialize`, but WP01 requires these enums to **serialize** as lowercase strings. Right now they cannot be serialized at all, so the criterion "OutputFormat and OtlpProtocol serialize as lowercase strings" is not met.
+**Issue 1 (regression in bare TOML parsing):** `TelemetryConfig::from_toml()` now always tries the wrapper first (`TelemetryConfigRoot`) and returns `root.telemetry` when that parse succeeds. With the current implementation, bare telemetry TOML fields (e.g. `enabled = false`, `[logging] ...`) are effectively ignored and defaults are returned.
+- Repro: `cargo test -p feos-telemetry test_full_toml -- --nocapture` fails at `feos/telemetry/src/config.rs:242` (`assert!(!config.enabled)`), confirming bare config no longer parses correctly.
+- Please change parsing logic so wrapped `[telemetry]` is supported **without breaking** bare telemetry input (e.g. detect presence of `telemetry` table first, or parse both and prefer non-default/explicit values appropriately).
 
-**How to fix:** In `feos/telemetry/src/config.rs`, add `serde::Serialize` derives to both enums (and any containing structs if needed later), keeping `#[serde(rename_all = "lowercase")]`. Add a unit test that serializes both enums (e.g., with `serde_json::to_string`) and asserts `"pretty"`, `"json"`, `"grpc"`, `"http"`.
+**Issue 2 (validation gap):** The newly added tests include `test_full_toml`, but this test currently fails in the submitted branch. Please run and ensure all config tests pass before re-submission.
 
-**Issue 2 (Spec/config shape mismatch):** `TelemetryConfig::from_toml()` currently deserializes directly into `TelemetryConfig` (`toml::from_str::<TelemetryConfig>(...)`). This does not actually parse the spec-defined top-level `[telemetry]` section shape from `spec.md` section 4.2; telemetry values under `[telemetry]` are ignored rather than mapped.
+**Dependency metadata check:** Frontmatter still says `dependencies: []`, but WP01 outputs are directly coupled to WP02 and WP05 task definitions (`--base WP01`) and transitively consumed by later WPs. Please align dependency declarations with actual coupling so orchestration lanes remain accurate.
 
-**How to fix:** Update parsing to support the real config envelope, e.g. deserialize a small wrapper like `struct Root { #[serde(default)] telemetry: TelemetryConfig }` and return `root.telemetry`. Keep backward compatibility if desired by accepting both bare telemetry TOML and wrapped `[telemetry]` TOML. Add tests for both:
-- `[telemetry]` with nested `[telemetry.logging]`, `[telemetry.metrics]`, etc. (fully specified)
-- Empty `[telemetry]` section defaults
-- Bare telemetry TOML (optional compatibility path)
-
-- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-14T23:57:20Z -->
+**Rebase warning for dependents (changes requested):** after WP01 fixes merge, dependent branches should rebase:
+- `cd .worktrees/001-opentelemetry-observability-infrastructure-WP02 && git rebase 001-opentelemetry-observability-infrastructure-WP01`
+- `cd .worktrees/001-opentelemetry-observability-infrastructure-WP05 && git rebase 001-opentelemetry-observability-infrastructure-WP01`
 
