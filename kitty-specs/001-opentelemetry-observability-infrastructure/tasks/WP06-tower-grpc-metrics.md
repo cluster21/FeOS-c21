@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Tower gRPC Metrics Middleware
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: c64ce0acf275708a96190cbd967f6e520759abf4
@@ -9,7 +9,7 @@ created_at: '2026-02-14T21:13:41.141182+00:00'
 subtasks: [T032, T033, T034, T035, T036, T037]
 shell_pid: "1865095"
 agent: "claude-code"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -268,3 +268,4 @@ _To be filled after implementation._
 - 2026-02-14T23:55:32Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 - 2026-02-14T23:57:50Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 - 2026-02-15T13:07:59Z – claude-code – shell_pid=1865095 – lane=doing – Started implementation via workflow command
+- 2026-02-15T23:02:24Z – claude-code – shell_pid=1865095 – lane=for_review – Ready for review: Fixed ReqBody/ResBody type separation for tonic compat, proper feature-gating of middleware module
