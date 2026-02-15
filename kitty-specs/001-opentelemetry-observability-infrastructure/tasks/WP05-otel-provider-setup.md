@@ -1,7 +1,7 @@
 ---
 work_package_id: WP05
 title: OTel Provider Setup and Stdout Exporter
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: 5c008e1db74165a8e7027abc0a2547e58dbd6fb8
@@ -9,7 +9,7 @@ created_at: '2026-02-14T20:22:41.877858+00:00'
 subtasks: [T026, T027, T028, T029, T030, T031]
 shell_pid: "969487"
 agent: "opencode"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -246,3 +246,4 @@ _To be filled after implementation._
 - 2026-02-15T01:38:28Z – claude – shell_pid=1323700 – lane=doing – Started implementation via workflow command
 - 2026-02-15T01:50:22Z – claude – shell_pid=1323700 – lane=for_review – Ready for review: Fixed Resource references to use &Resource instead of owned values, eliminating unnecessary clones. Build validation blocked by rustc SIGSEGV (environmental issue, not code issue).
 - 2026-02-15T02:02:36Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
+- 2026-02-15T02:04:39Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
