@@ -1,7 +1,7 @@
 ---
 work_package_id: WP07
 title: System and Workload Metrics
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: 880508ad5a84e2531b8a4794a063bc2e7ae8a3a4
@@ -264,3 +264,4 @@ _To be filled after implementation._
 - 2026-02-14T21:35:10Z – claude-opus – shell_pid=418578 – lane=for_review – Ready for review: System/workload metrics, /proc parsers, MetricsCatalog
 - 2026-02-15T00:59:09Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 - 2026-02-15T01:01:00Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
+- 2026-02-15T13:42:08Z – opencode – shell_pid=969487 – lane=doing – Started implementation via workflow command
