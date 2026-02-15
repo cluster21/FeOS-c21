@@ -1,14 +1,14 @@
 ---
 work_package_id: WP03
 title: Migrate Core and Utils to Tracing
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: 94b3529b4564e9ff8b069f6164287716edaa197a
 created_at: '2026-02-14T18:11:02.442923+00:00'
 subtasks: [T014, T015, T016, T017, T018, T019]
-shell_pid: "929931"
-agent: "OpenCode"
+shell_pid: "969487"
+agent: "opencode"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -211,6 +211,7 @@ _To be filled after implementation._
 - 2026-02-14T23:45:22Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
 - 2026-02-15T01:22:25Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
 - 2026-02-15T01:23:21Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: added missing tracing-subscriber dependency to feos crate per T014 and updated lockfile
+- 2026-02-15T01:24:13Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 
 ## Review Feedback
 
