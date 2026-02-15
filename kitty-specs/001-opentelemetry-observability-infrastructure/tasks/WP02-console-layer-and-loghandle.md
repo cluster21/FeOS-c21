@@ -1,7 +1,7 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
@@ -9,7 +9,7 @@ created_at: '2026-02-14T17:51:27.949510+00:00'
 subtasks: [T007, T008, T009, T010, T011, T012, T013]
 shell_pid: "929931"
 agent: "OpenCode"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -277,6 +277,7 @@ _To be filled after implementation._
 - 2026-02-15T00:19:28Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 - 2026-02-15T00:20:43Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 - 2026-02-15T01:21:06Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
+- 2026-02-15T01:21:57Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: fixed clippy uninlined format args warning in socket sink error logging
 
 ## Review Feedback
 
@@ -299,4 +300,6 @@ Please fix the format string (inline variable style) and re-run clippy until cle
 After WP02 fixes land, rebase dependent branches:
 - `cd .worktrees/001-opentelemetry-observability-infrastructure-WP03 && git rebase 001-opentelemetry-observability-infrastructure-WP02`
 - `cd .worktrees/001-opentelemetry-observability-infrastructure-WP05 && git rebase 001-opentelemetry-observability-infrastructure-WP02`
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-15T01:21:57Z -->
 
