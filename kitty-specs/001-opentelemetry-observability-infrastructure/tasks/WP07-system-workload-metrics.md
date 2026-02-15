@@ -1,7 +1,7 @@
 ---
 work_package_id: WP07
 title: System and Workload Metrics
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 880508ad5a84e2531b8a4794a063bc2e7ae8a3a4
@@ -265,3 +265,4 @@ _To be filled after implementation._
 - 2026-02-15T00:59:09Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 - 2026-02-15T01:01:00Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 - 2026-02-15T13:42:08Z – opencode – shell_pid=969487 – lane=doing – Started implementation via workflow command
+- 2026-02-15T13:44:16Z – opencode – shell_pid=969487 – lane=for_review – Ready for review: corrected VM state transition metric name to spec-compliant feos.vm.state_transitions.total; prior WP07 metrics implementation remains intact
