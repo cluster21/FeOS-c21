@@ -1,14 +1,14 @@
 ---
 work_package_id: WP02
 title: Console Layer and LogHandle
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: a1911c23d5d73d4e026585c76db7c6c9cc4df7b5
 created_at: '2026-02-14T17:51:27.949510+00:00'
 subtasks: [T007, T008, T009, T010, T011, T012, T013]
-shell_pid: "929931"
-agent: "OpenCode"
+shell_pid: "969487"
+agent: "opencode"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -274,6 +274,7 @@ _To be filled after implementation._
 - 2026-02-14T23:24:53Z – OpenCode – shell_pid=929931 – lane=planned – Moved to planned
 - 2026-02-14T23:59:59Z – OpenCode – shell_pid=929931 – lane=doing – Started implementation via workflow command
 - 2026-02-15T00:01:28Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: fixed socket sink to use async write_all with reconnect on write errors, corrected dropped_counter semantics to count only TrySendError::Full, removed panic on subscriber install failure
+- 2026-02-15T00:19:28Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 
 ## Review Feedback
 
