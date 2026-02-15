@@ -1,7 +1,7 @@
 ---
 work_package_id: WP08
 title: OTLP Exporter
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: master
 base_commit: 290f2478a9b215bb551be896dbc4ee6b9df19fe8
@@ -9,6 +9,8 @@ created_at: '2026-02-14T21:35:49.426589+00:00'
 subtasks: [T044, T045, T046, T047, T048]
 shell_pid: "969487"
 agent: "opencode"
+review_status: "has_feedback"
+reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
   event: created
@@ -213,3 +215,4 @@ _To be filled after implementation._
 - 2026-02-14T21:35:49Z – claude-opus – shell_pid=482127 – lane=doing – Assigned agent via workflow command
 - 2026-02-14T21:42:24Z – claude-opus – shell_pid=482127 – lane=for_review – Ready for review: OTLP HTTP exporters for all 3 signals with auth headers
 - 2026-02-15T01:02:04Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
+- 2026-02-15T01:04:09Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
