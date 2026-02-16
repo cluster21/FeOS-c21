@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Migrate All Services to Tracing
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 864925f1fcc2d82d190082eaea005f1d03f88c58
@@ -9,7 +9,7 @@ created_at: '2026-02-14T19:15:40.920075+00:00'
 subtasks: [T020, T021, T022, T023, T024, T025]
 shell_pid: "2165220"
 agent: "claude"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -235,3 +235,4 @@ _To be filled after implementation._
 - 2026-02-15T14:14:59Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-16T03:31:08Z – OpenCode – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-16T10:56:19Z – claude – shell_pid=2165220 – lane=doing – Started implementation via workflow command
+- 2026-02-16T13:30:53Z – claude – shell_pid=2165220 – lane=for_review – Moved to for_review
