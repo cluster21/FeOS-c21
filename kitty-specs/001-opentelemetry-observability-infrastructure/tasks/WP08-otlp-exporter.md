@@ -1,7 +1,7 @@
 ---
 work_package_id: WP08
 title: OTLP Exporter
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: 290f2478a9b215bb551be896dbc4ee6b9df19fe8
@@ -9,7 +9,7 @@ created_at: '2026-02-14T21:35:49.426589+00:00'
 subtasks: [T044, T045, T046, T047, T048]
 shell_pid: "2192860"
 agent: "claude-opus"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -221,3 +221,4 @@ _To be filled after implementation._
 - 2026-02-16T11:03:23Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-16T11:04:36Z – OpenCode – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-16T11:35:09Z – claude-opus – shell_pid=2192860 – lane=doing – Started implementation via workflow command
+- 2026-02-16T12:22:45Z – claude-opus – shell_pid=2192860 – lane=for_review – Ready for review: Added dual gRPC/HTTP transport support. Config defaults to grpc on port 4317 per spec. OtlpProtocol enum routes to correct exporter builder. Auth headers via MetadataMap (gRPC) or HashMap (HTTP). All tests pass, clippy clean for both otel and otlp features.
