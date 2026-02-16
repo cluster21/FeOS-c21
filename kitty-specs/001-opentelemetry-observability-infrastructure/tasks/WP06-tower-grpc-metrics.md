@@ -1,14 +1,14 @@
 ---
 work_package_id: WP06
 title: Tower gRPC Metrics Middleware
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: c64ce0acf275708a96190cbd967f6e520759abf4
 created_at: '2026-02-14T21:13:41.141182+00:00'
 subtasks: [T032, T033, T034, T035, T036, T037]
-shell_pid: "1920431"
-agent: "OpenCode"
+shell_pid: "2427344"
+agent: "claude"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -275,3 +275,4 @@ _To be filled after implementation._
 - 2026-02-16T11:11:41Z – claude-opus – shell_pid=2170200 – lane=for_review – Ready for review: Fixed tower clone-and-swap pattern - use std::mem::replace so poll_ready'd service handles the request. All tests pass, clippy clean.
 - 2026-02-16T12:58:54Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-16T13:01:53Z – OpenCode – shell_pid=1920431 – lane=planned – Moved to planned
+- 2026-02-16T13:31:26Z – claude – shell_pid=2427344 – lane=doing – Started implementation via workflow command
