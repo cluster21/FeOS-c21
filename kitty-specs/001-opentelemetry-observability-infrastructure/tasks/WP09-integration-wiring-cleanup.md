@@ -1,7 +1,7 @@
 ---
 work_package_id: WP09
 title: Integration Wiring and Cleanup
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: d6892cc4c8c03aa551402822556ec80be8799d2d
@@ -9,7 +9,7 @@ created_at: '2026-02-14T21:44:21.212828+00:00'
 subtasks: [T049, T050, T051, T052, T053, T054, T055]
 shell_pid: "2887983"
 agent: "claude-code"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -288,3 +288,4 @@ _To be filled after implementation._
 - 2026-02-16T14:15:45Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-16T14:22:25Z – OpenCode – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-16T15:36:39Z – claude-code – shell_pid=2887983 – lane=doing – Started implementation via workflow command
+- 2026-02-16T16:41:05Z – claude-code – shell_pid=2887983 – lane=for_review – Ready for review: Implemented T050 – WorkloadMetrics threaded to vm-service (vm_created_total, vm_active, vm_state_transitions), container-service (container_created_total, container_active), and image-service (image_pulls_total). Fixed metric name to match spec. Fixed otlp feature to be superset of otel. All 3 feature combos build+clippy clean. 20 telemetry tests pass.
