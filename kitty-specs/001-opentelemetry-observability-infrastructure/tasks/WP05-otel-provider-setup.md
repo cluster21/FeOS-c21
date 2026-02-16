@@ -1,14 +1,14 @@
 ---
 work_package_id: WP05
 title: OTel Provider Setup and Stdout Exporter
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: 5c008e1db74165a8e7027abc0a2547e58dbd6fb8
 created_at: '2026-02-14T20:22:41.877858+00:00'
 subtasks: [T026, T027, T028, T029, T030, T031]
-shell_pid: "1483231"
-agent: "claude"
+shell_pid: "3114100"
+agent: "claude-opus"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -249,3 +249,4 @@ _To be filled after implementation._
 - 2026-02-15T02:04:39Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 - 2026-02-15T02:08:11Z – claude – shell_pid=1483231 – lane=doing – Started implementation via workflow command
 - 2026-02-16T16:45:50Z – claude – shell_pid=1483231 – lane=for_review – Ready for review: OTel provider setup with owned Resource, stdout exporters, TelemetryGuard with flush/shutdown, Registry wiring. Build+clippy pass with and without otel feature.
+- 2026-02-16T16:46:34Z – claude-opus – shell_pid=3114100 – lane=doing – Started review via workflow command
