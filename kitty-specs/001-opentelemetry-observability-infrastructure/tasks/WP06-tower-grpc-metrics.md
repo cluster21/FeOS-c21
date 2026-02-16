@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Tower gRPC Metrics Middleware
-lane: "doing"
+lane: "done"
 dependencies: []
 base_branch: master
 base_commit: c64ce0acf275708a96190cbd967f6e520759abf4
@@ -282,3 +282,4 @@ _To be filled after implementation._
 - 2026-02-16T14:50:32Z – claude-code – shell_pid=2622319 – lane=doing – Started implementation via workflow command
 - 2026-02-16T15:06:33Z – claude-code – shell_pid=2622319 – lane=for_review – Ready for review: Wired PipelineMetrics into ConsoleLayer try_send drop path and TelemetryGuard provider error paths; events_dropped/export_errors counters now increment where required.
 - 2026-02-16T15:31:12Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
+- 2026-02-16T15:32:52Z – OpenCode – shell_pid=1920431 – lane=done – Review passed: GrpcMetrics middleware implementation is complete and T037 pipeline counters are now wired to ConsoleLayer drop handling and provider flush/shutdown error paths.
