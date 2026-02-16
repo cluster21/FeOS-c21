@@ -1,7 +1,7 @@
 ---
 work_package_id: WP09
 title: Integration Wiring and Cleanup
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: d6892cc4c8c03aa551402822556ec80be8799d2d
@@ -9,7 +9,7 @@ created_at: '2026-02-14T21:44:21.212828+00:00'
 subtasks: [T049, T050, T051, T052, T053, T054, T055]
 shell_pid: "2246945"
 agent: "claude-opus"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-14'
@@ -284,3 +284,4 @@ _To be filled after implementation._
 - 2026-02-15T01:28:40Z – opencode – shell_pid=969487 – lane=doing – Started review via workflow command
 - 2026-02-15T01:29:37Z – opencode – shell_pid=969487 – lane=planned – Moved to planned
 - 2026-02-16T12:33:35Z – claude-opus – shell_pid=2246945 – lane=doing – Started implementation via workflow command
+- 2026-02-16T12:42:17Z – claude-opus – shell_pid=2246945 – lane=for_review – Ready for review: Integration wiring complete. GrpcMetricsLayer on TCP+UDS servers, MetricsCatalog in TelemetryGuard, pre-execv flush, feos_logger removed, log/env_logger deps removed. All 3 feature combos (none/otel/otlp) build+clippy clean. 20 telemetry tests pass.
