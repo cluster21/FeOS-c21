@@ -1,13 +1,13 @@
 ---
 work_package_id: WP09
 title: Integration Wiring and Cleanup
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: d6892cc4c8c03aa551402822556ec80be8799d2d
 created_at: '2026-02-14T21:44:21.212828+00:00'
 subtasks: [T049, T050, T051, T052, T053, T054, T055]
-shell_pid: "3268860"
+shell_pid: "3584452"
 agent: "claude-opus"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
@@ -295,3 +295,4 @@ _To be filled after implementation._
 - 2026-02-16T17:10:07Z – claude-opus – shell_pid=3265415 – lane=planned – Moved to planned
 - 2026-02-16T17:11:55Z – claude-opus – shell_pid=3268860 – lane=doing – Started implementation via workflow command
 - 2026-02-16T17:42:14Z – claude-opus – shell_pid=3268860 – lane=for_review – Ready for review: implemented missing workload metric recordings (vm/container/image durations+bytes) and bounded pre-execv flush with 2s timeout warning. Build and clippy pass for workspace with none/otel/otlp.
+- 2026-02-16T18:44:26Z – claude-opus – shell_pid=3584452 – lane=doing – Started review via workflow command
