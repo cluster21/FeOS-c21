@@ -149,13 +149,13 @@
 **Goal**: Wire everything together in `run_server()` — metrics middleware on Server, metric instruments into services, execv flush, and remove legacy logging.
 
 **Subtasks**: T049–T055
-- [ ] T049: Wire `GrpcMetricsLayer` into `Server::builder().layer()` for TCP and Unix socket servers
-- [ ] T050: Pass `WorkloadMetrics` instruments to service dispatchers/workers for recording
-- [ ] T051: Register `SystemMetrics` observable gauges during telemetry init
-- [ ] T052: Add best-effort telemetry flush before `execv` in `handle_upgrade()` with 2-second timeout
-- [ ] T053: Remove `feos_logger` module from `feos-utils`; remove `log` and `env_logger` from workspace deps
-- [ ] T054: Update all service `Cargo.toml` — remove `log` dep, ensure `tracing` is the only logging dep
-- [ ] T055: Verify `cargo build`, `cargo build --features otel`, `cargo build --features otlp` all compile
+- [x] T049: Wire `GrpcMetricsLayer` into `Server::builder().layer()` for TCP and Unix socket servers
+- [x] T050: Pass `WorkloadMetrics` instruments to service dispatchers/workers for recording
+- [x] T051: Register `SystemMetrics` observable gauges during telemetry init
+- [x] T052: Add best-effort telemetry flush before `execv` in `handle_upgrade()` with 2-second timeout
+- [x] T053: Remove `feos_logger` module from `feos-utils`; remove `log` and `env_logger` from workspace deps
+- [x] T054: Update all service `Cargo.toml` — remove `log` dep, ensure `tracing` is the only logging dep
+- [x] T055: Verify `cargo build`, `cargo build --features otel`, `cargo build --features otlp` all compile
 
 **Dependencies**: WP04, WP06, WP07
 
