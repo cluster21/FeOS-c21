@@ -1,14 +1,14 @@
 ---
 work_package_id: WP04
 title: Migrate All Services to Tracing
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: master
 base_commit: 864925f1fcc2d82d190082eaea005f1d03f88c58
 created_at: '2026-02-14T19:15:40.920075+00:00'
 subtasks: [T020, T021, T022, T023, T024, T025]
-shell_pid: "1920431"
-agent: "OpenCode"
+shell_pid: "2165220"
+agent: "claude"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -234,3 +234,4 @@ _To be filled after implementation._
 - 2026-02-15T12:33:41Z – OpenCode – shell_pid=929931 – lane=for_review – Ready for review: Added info_span instrumentation to key service operations. All services migrated from log to tracing with spans for create/start/stop/delete operations in vm-service, container-service, and pull_image in image-service.
 - 2026-02-15T14:14:59Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-16T03:31:08Z – OpenCode – shell_pid=1920431 – lane=planned – Moved to planned
+- 2026-02-16T10:56:19Z – claude – shell_pid=2165220 – lane=doing – Started implementation via workflow command
