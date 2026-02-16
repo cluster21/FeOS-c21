@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Tower gRPC Metrics Middleware
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: master
 base_commit: c64ce0acf275708a96190cbd967f6e520759abf4
@@ -280,3 +280,4 @@ _To be filled after implementation._
 - 2026-02-16T14:07:46Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-16T14:09:13Z – OpenCode – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-16T14:50:32Z – claude-code – shell_pid=2622319 – lane=doing – Started implementation via workflow command
+- 2026-02-16T15:06:33Z – claude-code – shell_pid=2622319 – lane=for_review – Ready for review: Wired PipelineMetrics into ConsoleLayer try_send drop path and TelemetryGuard provider error paths; events_dropped/export_errors counters now increment where required.
