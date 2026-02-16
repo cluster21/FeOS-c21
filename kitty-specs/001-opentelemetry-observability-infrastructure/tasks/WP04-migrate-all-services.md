@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Migrate All Services to Tracing
-lane: "doing"
+lane: "done"
 dependencies: []
 base_branch: master
 base_commit: 864925f1fcc2d82d190082eaea005f1d03f88c58
@@ -245,3 +245,4 @@ _To be filled after implementation._
 - 2026-02-16T14:08:06Z – claude – shell_pid=2486373 – lane=doing – Started implementation via workflow command
 - 2026-02-16T14:34:48Z – claude – shell_pid=2486373 – lane=for_review – Moved to for_review
 - 2026-02-16T14:50:06Z – OpenCode – shell_pid=1920431 – lane=doing – Started review via workflow command
+- 2026-02-16T14:53:07Z – OpenCode – shell_pid=1920431 – lane=done – Review passed: CLI migration now uses tracing-subscriber with EnvFilter, no remaining log:: usage in vm/container/host/image/task/cli source, structured field interpolation cleanups and required info_span instrumentation are present.
