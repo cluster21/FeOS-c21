@@ -1,7 +1,7 @@
 ---
 work_package_id: WP07
 title: Logging and Metrics NATS Transport
-lane: planned
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086

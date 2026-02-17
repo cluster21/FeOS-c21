@@ -9,14 +9,14 @@
 
 | ID | Title | Status | Depends on |
 |----|-------|--------|------------|
-| WP01 | Baseline Alignment and NATS Scaffold | `pending` | — |
-| WP02 | Transport Contracts and Proto Wiring | `pending` | WP01 |
-| WP03 | Config, Subjects, and JetStream Connectivity | `pending` | WP01, WP02 |
-| WP04 | Control Ingress and Authenticated Access Gate | `pending` | WP02, WP03 |
-| WP05 | Full Unary RPC Dispatch Coverage | `pending` | WP04 |
-| WP06 | Retry Safety and Offline Replay Reliability | `pending` | WP04 |
-| WP07 | Logging and Metrics NATS Transport | `pending` | WP03, WP06 |
-| WP08 | Integration, Regression, and Readiness | `pending` | WP05, WP06, WP07 |
+| WP01 | Baseline Alignment and NATS Scaffold | `for_review` | — |
+| WP02 | Transport Contracts and Proto Wiring | `for_review` | WP01 |
+| WP03 | Config, Subjects, and JetStream Connectivity | `for_review` | WP01, WP02 |
+| WP04 | Control Ingress and Authenticated Access Gate | `for_review` | WP02, WP03 |
+| WP05 | Full Unary RPC Dispatch Coverage | `for_review` | WP04 |
+| WP06 | Retry Safety and Offline Replay Reliability | `for_review` | WP04 |
+| WP07 | Logging and Metrics NATS Transport | `for_review` | WP03, WP06 |
+| WP08 | Integration, Regression, and Readiness | `for_review` | WP05, WP06, WP07 |
 
 ---
 
@@ -46,12 +46,12 @@ Depends on: None
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP02-transport-contracts-and-proto-wiring.md`
 
 **Subtasks**: T007–T012
-- [ ] T007: Add `proto/v1/nats_control.proto` envelope and status contract.
-- [ ] T008: Add `proto/v1/nats_observability.proto` log/metric transport contract.
-- [ ] T009: Update `feos/proto/build.rs` to compile NATS transport protos behind feature gates.
-- [ ] T010: Update `feos/proto/Cargo.toml` and `feos/proto/src/lib.rs` for conditional exports.
-- [ ] T011: Align `kitty-specs/002-nats-control-transport-for-grpc-protos/contracts/README.md` with compiled proto usage and subject rules.
-- [ ] T012: Add serialization roundtrip tests for transport envelope messages.
+- [x] T007: Add `proto/v1/nats_control.proto` envelope and status contract.
+- [x] T008: Add `proto/v1/nats_observability.proto` log/metric transport contract.
+- [x] T009: Update `feos/proto/build.rs` to compile NATS transport protos behind feature gates.
+- [x] T010: Update `feos/proto/Cargo.toml` and `feos/proto/src/lib.rs` for conditional exports.
+- [x] T011: Align `kitty-specs/002-nats-control-transport-for-grpc-protos/contracts/README.md` with compiled proto usage and subject rules.
+- [x] T012: Add serialization roundtrip tests for transport envelope messages.
 
 **Dependencies**: WP01
 Depends on: WP01
@@ -64,12 +64,12 @@ Depends on: WP01
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP03-config-subjects-and-jetstream-connectivity.md`
 
 **Subtasks**: T013–T018
-- [ ] T013: Implement `NatsTransportConfig` and `NatsAuthConfig` deserialization + validation rules.
-- [ ] T014: Implement deterministic subject builder for control and observability subject spaces.
-- [ ] T015: Implement JetStream connection manager and stream provisioning lifecycle.
-- [ ] T016: Implement authentication bootstrap paths for trusted clients (userpass/nkey/jwt modes).
-- [ ] T017: Wire feature-gated startup initialization in FeOS setup/lib entry points.
-- [ ] T018: Add unit tests for config validation, auth mode validation, and subject determinism.
+- [x] T013: Implement `NatsTransportConfig` and `NatsAuthConfig` deserialization + validation rules.
+- [x] T014: Implement deterministic subject builder for control and observability subject spaces.
+- [x] T015: Implement JetStream connection manager and stream provisioning lifecycle.
+- [x] T016: Implement authentication bootstrap paths for trusted clients (userpass/nkey/jwt modes).
+- [x] T017: Wire feature-gated startup initialization in FeOS setup/lib entry points.
+- [x] T018: Add unit tests for config validation, auth mode validation, and subject determinism.
 
 **Dependencies**: WP01, WP02
 Depends on: WP01, WP02
@@ -86,12 +86,12 @@ Depends on: WP01, WP02
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP04-control-ingress-and-authenticated-access-gate.md`
 
 **Subtasks**: T019–T024
-- [ ] T019: Implement NATS control subject subscriptions and ingress receive loop.
-- [ ] T020: Enforce authenticated-only request admission using principal metadata.
-- [ ] T021: Implement dispatcher abstraction from envelope metadata to typed handler invocation.
-- [ ] T022: Implement response encoding and status/error mapping (invalid, timeout, unauthenticated, internal).
-- [ ] T023: Emit audit telemetry for accepted and rejected requests.
-- [ ] T024: Add integration tests for valid flow, invalid envelope, unauthenticated request, and timeout paths.
+- [x] T019: Implement NATS control subject subscriptions and ingress receive loop.
+- [x] T020: Enforce authenticated-only request admission using principal metadata.
+- [x] T021: Implement dispatcher abstraction from envelope metadata to typed handler invocation.
+- [x] T022: Implement response encoding and status/error mapping (invalid, timeout, unauthenticated, internal).
+- [x] T023: Emit audit telemetry for accepted and rejected requests.
+- [x] T024: Add integration tests for valid flow, invalid envelope, unauthenticated request, and timeout paths.
 
 **Dependencies**: WP02, WP03
 Depends on: WP02, WP03
@@ -104,13 +104,13 @@ Depends on: WP02, WP03
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP05-full-unary-rpc-dispatch-coverage.md`
 
 **Subtasks**: T025–T031
-- [ ] T025: Implement VM service unary dispatch adapters using existing request/response proto messages.
-- [ ] T026: Implement container service unary dispatch adapters.
-- [ ] T027: Implement host service unary dispatch adapters.
-- [ ] T028: Implement image service unary dispatch adapters.
-- [ ] T029: Implement task service unary dispatch adapters.
-- [ ] T030: Add method registry completeness check against proto service descriptors (all unary mapped, streaming explicitly marked out-of-scope).
-- [ ] T031: Add parity tests comparing representative NATS vs gRPC unary outcomes per service.
+- [x] T025: Implement VM service unary dispatch adapters using existing request/response proto messages.
+- [x] T026: Implement container service unary dispatch adapters.
+- [x] T027: Implement host service unary dispatch adapters.
+- [x] T028: Implement image service unary dispatch adapters.
+- [x] T029: Implement task service unary dispatch adapters.
+- [x] T030: Add method registry completeness check against proto service descriptors (all unary mapped, streaming explicitly marked out-of-scope).
+- [x] T031: Add parity tests comparing representative NATS vs gRPC unary outcomes per service.
 
 **Dependencies**: WP04
 Depends on: WP04
@@ -127,13 +127,13 @@ Depends on: WP04
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP06-retry-safety-and-offline-replay-reliability.md`
 
 **Subtasks**: T032–T038
-- [ ] T032: Implement request dedup cache keyed by `request_id` with bounded TTL window.
-- [ ] T033: Integrate dedup check into ingress path and return prior terminal response snapshot when duplicated.
-- [ ] T034: Add endpoint idempotency guard hooks for mutating operations.
-- [ ] T035: Implement local spool file writer/reader with bounded size and overflow policy.
-- [ ] T036: Implement reconnect replay worker from spool to JetStream with replay checkpointing.
-- [ ] T037: Implement connectivity-state transitions and backpressure behavior during broker outages.
-- [ ] T038: Add reliability integration tests for duplicate retries, outage buffering, replay recovery, and overflow handling.
+- [x] T032: Implement request dedup cache keyed by `request_id` with bounded TTL window.
+- [x] T033: Integrate dedup check into ingress path and return prior terminal response snapshot when duplicated.
+- [x] T034: Add endpoint idempotency guard hooks for mutating operations.
+- [x] T035: Implement local spool file writer/reader with bounded size and overflow policy.
+- [x] T036: Implement reconnect replay worker from spool to JetStream with replay checkpointing.
+- [x] T037: Implement connectivity-state transitions and backpressure behavior during broker outages.
+- [x] T038: Add reliability integration tests for duplicate retries, outage buffering, replay recovery, and overflow handling.
 
 **Dependencies**: WP04
 Depends on: WP04
@@ -146,12 +146,12 @@ Depends on: WP04
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP07-logging-and-metrics-nats-transport.md`
 
 **Subtasks**: T039–T044
-- [ ] T039: Implement log event publisher to `feos.<node_id>.telemetry.logs`.
-- [ ] T040: Implement metric event publisher to `feos.<node_id>.telemetry.metrics`.
-- [ ] T041: Attach control correlation metadata to emitted observability events where context exists.
-- [ ] T042: Route observability publish through JetStream with local spool fallback during disconnect.
-- [ ] T043: Add subject-level integration tests validating schema completeness for log/metric subscribers.
-- [ ] T044: Validate disabled-feature mode produces zero NATS telemetry publish attempts.
+- [x] T039: Implement log event publisher to `feos.<node_id>.telemetry.logs`.
+- [x] T040: Implement metric event publisher to `feos.<node_id>.telemetry.metrics`.
+- [x] T041: Attach control correlation metadata to emitted observability events where context exists.
+- [x] T042: Route observability publish through JetStream with local spool fallback during disconnect.
+- [x] T043: Add subject-level integration tests validating schema completeness for log/metric subscribers.
+- [x] T044: Validate disabled-feature mode produces zero NATS telemetry publish attempts.
 
 **Dependencies**: WP03, WP06
 Depends on: WP03, WP06
@@ -168,12 +168,12 @@ Depends on: WP03, WP06
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP08-integration-regression-and-readiness.md`
 
 **Subtasks**: T045–T050
-- [ ] T045: Integrate NATS adapter lifecycle with FeOS startup/shutdown and dependency injection points.
-- [ ] T046: Enforce guardrails for unknown methods, oversized payloads, and explicit phase-1 streaming rejection responses.
-- [ ] T047: Run build/test matrix for workspace and `nats` feature set; fix regressions.
-- [ ] T048: Run regression validation proving gRPC behavior remains additive and unchanged.
-- [ ] T049: Update operator/developer docs and examples to match final config and runtime behavior.
-- [ ] T050: Prepare acceptance notes/checklist inputs for `/spec-kitty.accept`.
+- [x] T045: Integrate NATS adapter lifecycle with FeOS startup/shutdown and dependency injection points.
+- [x] T046: Enforce guardrails for unknown methods, oversized payloads, and explicit phase-1 streaming rejection responses.
+- [x] T047: Run build/test matrix for workspace and `nats` feature set; fix regressions.
+- [x] T048: Run regression validation proving gRPC behavior remains additive and unchanged.
+- [x] T049: Update operator/developer docs and examples to match final config and runtime behavior.
+- [x] T050: Prepare acceptance notes/checklist inputs for `/spec-kitty.accept`.
 
 **Dependencies**: WP05, WP06, WP07
 Depends on: WP05, WP06, WP07
