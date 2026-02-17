@@ -15,20 +15,24 @@ pub mod subjects;
 pub mod telemetry;
 
 use config::NatsTransportConfig;
+use control::dispatch::{ControlDispatcher, RegistryDispatcher};
+use control::ingress::{ControlIngress, IngressConfig};
 use reliability::jetstream::JetStreamManager;
+use std::sync::Arc;
 use subjects::SubjectBuilder;
 use tracing::{error, info};
 
 /// The initialized NATS transport adapter.
 ///
 /// Holds all runtime state needed for the NATS transport: connection manager,
-/// subject builder, and config. Downstream WPs (WP04+) will add ingress
-/// subscriptions and dispatch logic here.
+/// subject builder, config, and the background ingress task handle.
 pub struct NatsAdapter {
     /// The JetStream connection manager.
     manager: JetStreamManager,
     /// Subject builder derived from config.
     subject_builder: SubjectBuilder,
+    /// Handle to the background ingress task (if running).
+    _ingress_handle: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl NatsAdapter {
@@ -65,6 +69,7 @@ impl NatsAdapter {
                 Some(Self {
                     manager,
                     subject_builder,
+                    _ingress_handle: None,
                 })
             }
             Err(e) => {
@@ -73,6 +78,43 @@ impl NatsAdapter {
                 None
             }
         }
+    }
+
+    /// Start the control ingress pipeline with the given dispatcher.
+    ///
+    /// This subscribes to the node's control wildcard subject and spawns
+    /// a background task that processes incoming control requests.
+    /// The dispatcher is responsible for routing requests to the appropriate
+    /// service handlers (provided in WP05).
+    pub fn start_ingress(&mut self, dispatcher: Arc<dyn ControlDispatcher>) {
+        let client = self.manager.client().clone();
+        let subject_builder = self.subject_builder.clone();
+        let default_timeout_ms = self.manager.config().request_timeout_ms;
+
+        let ingress = ControlIngress::new(
+            client,
+            subject_builder,
+            dispatcher,
+            IngressConfig {
+                default_timeout_ms,
+            },
+        );
+
+        let handle = tokio::spawn(async move {
+            ingress.run().await;
+        });
+
+        info!("NATS: Control ingress pipeline started");
+        self._ingress_handle = Some(handle);
+    }
+
+    /// Start the control ingress pipeline with an empty registry dispatcher.
+    ///
+    /// Convenience method that creates a [`RegistryDispatcher`] with no
+    /// handlers registered. All requests will return "unknown method" errors.
+    /// Used for testing and as a placeholder until WP05 registers handlers.
+    pub fn start_ingress_default(&mut self) {
+        self.start_ingress(Arc::new(RegistryDispatcher::new()));
     }
 
     /// Get the JetStream manager.
