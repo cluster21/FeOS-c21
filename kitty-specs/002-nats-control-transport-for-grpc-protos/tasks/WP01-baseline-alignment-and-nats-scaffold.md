@@ -1,14 +1,14 @@
 ---
 work_package_id: WP01
 title: Baseline Alignment and NATS Scaffold
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T001, T002, T003, T004, T005, T006]
 assignee: ""
-agent: "codex-r3"
+agent: "codex-r4"
 shell_pid: "1920431"
 review_status: ""
 reviewed_by: ""
@@ -214,3 +214,4 @@ _To be filled by implementing agent._
 - 2026-02-17T08:41:55Z – claude-code – shell_pid=241176 – lane=for_review – All T001-T006 complete. Baseline aligned via merges of spec-001 WP09 + landing branches. feos-nats crate scaffolded with config, subjects (4 tests), control/telemetry/reliability stubs. Proto contracts (nats_control, nats_observability) feature-gated. Build matrix clean: clippy passes on default, nats, otel, nats+otel. Rebase skipped due to complex multi-WP merge history.
 - 2026-02-17T14:40:27Z – codex-r3 – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-17T14:41:50Z – codex-r3 – shell_pid=1920431 – lane=for_review – Moved to for_review
+- 2026-02-17T15:00:43Z – codex-r4 – shell_pid=1920431 – lane=doing – Started review via workflow command
