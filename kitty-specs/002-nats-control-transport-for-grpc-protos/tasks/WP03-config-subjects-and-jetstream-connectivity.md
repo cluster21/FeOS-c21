@@ -1,0 +1,203 @@
+---
+work_package_id: WP03
+title: Config, Subjects, and JetStream Connectivity
+lane: planned
+dependencies: []
+base_branch: main
+base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
+created_at: '2026-02-17T01:32:15Z'
+subtasks: [T013, T014, T015, T016, T017, T018]
+assignee: ''
+agent: ''
+shell_pid: ''
+review_status: ''
+reviewed_by: ''
+history:
+- date: '2026-02-17'
+  event: created
+  agent: spec-kitty
+---
+
+# Task Prompt – WP03: Config, Subjects, and JetStream Connectivity
+
+---
+
+## 1 · Identity & Rules
+
+| # | Rule |
+|---|------|
+| 1 | **Config-first scope** – Build validated transport configuration, subject derivation, and JetStream connectivity only. |
+| 2 | **Determinism requirement** – Subject mapping must be deterministic and spec-compliant for all service/method families. |
+| 3 | **Security baseline** – Authentication bootstrap must support phase-1 authenticated-only model. |
+| 4 | **Graceful degradation** – NATS connectivity failures must not break baseline gRPC startup. |
+| 5 | **Atomic commits** – Use commit messages referencing `WP03`. |
+
+---
+
+## 2 · Context Documents
+
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/spec.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/plan.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/research.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/data-model.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/contracts/README.md`
+- `feos/src/lib.rs`
+- `feos/src/setup.rs`
+- `feos/nats/src/config.rs`
+- `feos/nats/src/subjects.rs`
+- `feos/nats/src/reliability/jetstream.rs`
+
+---
+
+## 3 · Work-Package Detail
+
+### Objective
+
+Establish robust transport configuration and connectivity foundations so ingress, dispatch, and reliability WPs can focus on behavior rather than bootstrap mechanics.
+
+### Implementation Command
+
+```bash
+spec-kitty implement WP03 --base WP01,WP02
+```
+
+---
+
+### Subtask T013: Implement transport and auth config models with validation
+
+**Purpose**: Ensure invalid NATS settings fail early and clearly.
+
+**Steps**:
+1. Implement `NatsTransportConfig` and `NatsAuthConfig` structs.
+2. Add validation rules for required fields (`servers`, `subject_prefix`, `node_id`, spool constraints, auth mode prerequisites).
+3. Provide explicit error messages for invalid combinations.
+
+**Files**:
+- `feos/nats/src/config.rs`
+
+**Validation**:
+- [ ] Invalid configs fail load with actionable errors.
+- [ ] Defaults are safe and preserve disabled behavior.
+
+---
+
+### Subtask T014: Implement deterministic subject mapping builder
+
+**Purpose**: Create stable subject construction for control and observability contracts.
+
+**Steps**:
+1. Implement subject builder APIs for control and telemetry subjects.
+2. Ensure service/method normalization is deterministic.
+3. Include helpers for wildcard subjects used by subscriptions.
+
+**Files**:
+- `feos/nats/src/subjects.rs`
+
+**Validation**:
+- [ ] Subject output matches `contracts/README.md` conventions.
+- [ ] Unit tests assert deterministic output for representative methods.
+
+---
+
+### Subtask T015: Implement JetStream connection/bootstrap manager
+
+**Purpose**: Centralize NATS connection lifecycle and stream provisioning.
+
+**Steps**:
+1. Implement connection initialization using configured auth mode.
+2. Implement JetStream context setup and stream ensure/provision behavior.
+3. Expose connection state hooks for downstream reliability behavior.
+
+**Files**:
+- `feos/nats/src/reliability/jetstream.rs`
+- `feos/nats/src/lib.rs`
+
+**Validation**:
+- [ ] Successful connection path initializes stream context.
+- [ ] Connection failures are surfaced without crashing startup path.
+
+---
+
+### Subtask T016: Implement authentication bootstrap paths
+
+**Purpose**: Support trusted principal authentication modes required in phase 1.
+
+**Steps**:
+1. Implement credential loading/initialization for userpass/nkey/jwt modes.
+2. Ensure missing credentials for selected mode fail fast.
+3. Keep secret material out of logs.
+
+**Files**:
+- `feos/nats/src/config.rs`
+- `feos/nats/src/reliability/jetstream.rs`
+
+**Validation**:
+- [ ] Each configured mode can initialize client auth path.
+- [ ] Invalid credentials yield explicit startup errors.
+
+---
+
+### Subtask T017: Wire feature-gated startup initialization
+
+**Purpose**: Integrate adapter bootstrap while preserving baseline runtime behavior.
+
+**Steps**:
+1. Add startup wiring in `feos/src/setup.rs` and/or `feos/src/lib.rs`.
+2. Guard all NATS initialization by feature + config enable flags.
+3. Ensure gRPC startup remains independent when NATS disabled/unavailable.
+
+**Files**:
+- `feos/src/lib.rs`
+- `feos/src/setup.rs`
+
+**Validation**:
+- [ ] NATS disabled path is no-op and baseline-compatible.
+- [ ] NATS enabled path attempts initialization and reports state.
+
+---
+
+### Subtask T018: Add config and subject test coverage
+
+**Purpose**: Lock deterministic behavior and prevent regression in foundational APIs.
+
+**Steps**:
+1. Add unit tests for config validation edge cases.
+2. Add tests for subject mapping output and wildcard helpers.
+3. Add tests for auth mode validation and startup guards.
+
+**Files**:
+- `feos/nats/src/config.rs` tests
+- `feos/nats/src/subjects.rs` tests
+
+**Validation**:
+- [ ] Tests pass consistently in both default and NATS-enabled feature sets.
+- [ ] Coverage includes malformed config and invalid subject inputs.
+
+---
+
+## 4 · Completion Protocol
+
+1. Provide effective config schema and validation rule summary.
+2. Show sample generated subjects for at least VM + host methods.
+3. Include build/test commands validating default + NATS-enabled startup.
+
+## Deferred / Out-of-scope items
+
+- Request ingress business handling (WP04)
+- Full service method dispatch logic (WP05)
+- Replay and dedup runtime behavior (WP06)
+
+## Reviewer Focus
+
+- Verify invalid config combinations fail with clear messages.
+- Verify subject mapping is deterministic for all service families.
+- Verify auth mode selection does not leak sensitive values.
+- Verify disabled-mode startup path remains behaviorally unchanged.
+
+## Completion Notes
+
+_To be filled by implementing agent._
+
+## Activity Log
+
+- 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks

@@ -1,0 +1,204 @@
+---
+work_package_id: WP04
+title: Control Ingress and Authenticated Access Gate
+lane: planned
+dependencies: []
+base_branch: main
+base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
+created_at: '2026-02-17T01:32:15Z'
+subtasks: [T019, T020, T021, T022, T023, T024]
+assignee: ''
+agent: ''
+shell_pid: ''
+review_status: ''
+reviewed_by: ''
+history:
+- date: '2026-02-17'
+  event: created
+  agent: spec-kitty
+---
+
+# Task Prompt – WP04: Control Ingress and Authenticated Access Gate
+
+---
+
+## 1 · Identity & Rules
+
+| # | Rule |
+|---|------|
+| 1 | **Ingress-only scope** – Build envelope ingress, admission checks, and response semantics. Do not implement full per-service dispatch coverage here. |
+| 2 | **Authenticated-only enforcement** – Unauthenticated requests must never reach business handlers. |
+| 3 | **Request/response boundary** – Maintain phase-1 unary flow only. |
+| 4 | **Auditability** – Every rejected and accepted request path should produce traceable audit telemetry hooks. |
+| 5 | **Atomic commits** – Commit messages must reference `WP04`. |
+
+---
+
+## 2 · Context Documents
+
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/spec.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/plan.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/data-model.md`
+- `kitty-specs/002-nats-control-transport-for-grpc-protos/contracts/nats-control-v1.proto`
+- `feos/nats/src/control/ingress.rs`
+- `feos/nats/src/control/auth.rs`
+- `feos/nats/src/control/dispatch.rs`
+- `feos/nats/src/lib.rs`
+
+---
+
+## 3 · Work-Package Detail
+
+### Objective
+
+Implement a secure unary control ingress pipeline over NATS that validates envelopes, enforces authenticated access, and returns consistent response statuses for client retries and failures.
+
+### Implementation Command
+
+```bash
+spec-kitty implement WP04 --base WP02,WP03
+```
+
+---
+
+### Subtask T019: Implement control subject ingress loop
+
+**Purpose**: Receive NATS control requests and route them into processing pipeline.
+
+**Steps**:
+1. Subscribe to configured control wildcard subjects.
+2. Decode incoming bytes into `ControlRequestEnvelope`.
+3. Enforce parsing failure behavior with explicit error responses where reply subjects exist.
+4. Isolate ingress loop from service dispatch logic.
+
+**Files**:
+- `feos/nats/src/control/ingress.rs`
+
+**Validation**:
+- [ ] Ingress receives and decodes valid envelopes.
+- [ ] Invalid envelopes produce deterministic failure path.
+
+---
+
+### Subtask T020: Enforce authenticated-only request admission
+
+**Purpose**: Satisfy phase-1 security floor before any business handling.
+
+**Steps**:
+1. Implement principal presence/validity checks.
+2. Reject missing/invalid principal with `UNAUTHENTICATED` status.
+3. Ensure auth failures do not execute dispatch handlers.
+
+**Files**:
+- `feos/nats/src/control/auth.rs`
+- `feos/nats/src/control/ingress.rs`
+
+**Validation**:
+- [ ] Unauthenticated requests are consistently rejected.
+- [ ] Authenticated requests continue to dispatch stage.
+
+---
+
+### Subtask T021: Implement dispatcher abstraction contract
+
+**Purpose**: Provide a clean, testable boundary between ingress and service adapters.
+
+**Steps**:
+1. Define dispatcher interface keyed by service/method metadata.
+2. Route validated envelopes to dispatcher entrypoint.
+3. Preserve request identity/correlation/deadline context for downstream handling.
+
+**Files**:
+- `feos/nats/src/control/dispatch.rs`
+- `feos/nats/src/control/ingress.rs`
+
+**Validation**:
+- [ ] Service/method routing can be unit-tested without network loop.
+- [ ] Unknown method path surfaces deterministic error result.
+
+---
+
+### Subtask T022: Implement response status and error mapping
+
+**Purpose**: Produce machine-readable terminal outcomes for clients.
+
+**Steps**:
+1. Map processing outcomes to `ControlResponseEnvelope.status` values.
+2. Populate `error_code`/`error_message` consistently.
+3. Respect request deadlines and timeout semantics.
+4. Preserve `request_id` and `correlation_id` in all responses.
+
+**Files**:
+- `feos/nats/src/control/dispatch.rs`
+- `feos/nats/src/control/ingress.rs`
+
+**Validation**:
+- [ ] Response envelope contains status and identity fields for all outcomes.
+- [ ] Timeout and invalid-request cases are distinguishable.
+
+---
+
+### Subtask T023: Add audit telemetry hooks for control outcomes
+
+**Purpose**: Ensure accepted/rejected request outcomes are auditable.
+
+**Steps**:
+1. Emit audit hook/event on successful admissions.
+2. Emit audit hook/event on auth rejects and invalid requests.
+3. Include service, method, principal, request identity, and outcome metadata.
+
+**Files**:
+- `feos/nats/src/control/ingress.rs`
+- `feos/nats/src/control/auth.rs`
+
+**Validation**:
+- [ ] Both success and failure paths emit audit telemetry data.
+- [ ] Audit data includes minimum required context fields.
+
+---
+
+### Subtask T024: Add ingress pipeline integration tests
+
+**Purpose**: Validate end-to-end ingress behavior before service coverage expansion.
+
+**Steps**:
+1. Add test for valid authenticated request path.
+2. Add test for malformed envelope input.
+3. Add test for missing principal rejection.
+4. Add test for timeout behavior and status mapping.
+
+**Files**:
+- `feos/nats` integration test targets
+
+**Validation**:
+- [ ] Integration tests cover valid, invalid, unauthenticated, timeout flows.
+- [ ] Tests pass with `--features nats`.
+
+---
+
+## 4 · Completion Protocol
+
+1. Document supported status code mapping and admission behavior.
+2. Attach test run outputs for ingress coverage.
+3. Note any assumptions about request metadata invariants.
+
+## Deferred / Out-of-scope items
+
+- Complete per-service method implementation (WP05)
+- Dedup/replay handling (WP06)
+- Log/metric transport publishing (WP07)
+
+## Reviewer Focus
+
+- Verify unauthenticated requests never invoke downstream handlers.
+- Verify response status mapping is deterministic for invalid/timeouts/internal errors.
+- Verify audit telemetry hooks fire on both accept and reject paths.
+- Verify integration tests cover all ingress terminal outcomes.
+
+## Completion Notes
+
+_To be filled by implementing agent._
+
+## Activity Log
+
+- 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
