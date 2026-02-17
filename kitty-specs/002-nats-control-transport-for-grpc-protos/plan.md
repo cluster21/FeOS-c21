@@ -1,108 +1,148 @@
-# Implementation Plan: [FEATURE]
-*Path: [templates/plan-template.md](templates/plan-template.md)*
+# Implementation Plan: NATS Control Transport for gRPC Protos
 
-
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/kitty-specs/[###-feature-name]/spec.md`
-
-**Note**: This template is filled in by the `/spec-kitty.plan` command. See `src/specify_cli/missions/software-dev/command-templates/plan.md` for the execution workflow.
-
-The planner will not begin until all planning questions have been answered—capture those answers in this document before progressing to later phases.
+**Branch**: `main` | **Date**: 2026-02-17 | **Spec**: `kitty-specs/002-nats-control-transport-for-grpc-protos/spec.md`  
+**Input**: Feature specification from `kitty-specs/002-nats-control-transport-for-grpc-protos/spec.md`
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+Deliver a feature-gated, in-process NATS transport that operates alongside existing gRPC endpoints. The NATS path uses all existing gRPC protobuf request/response definitions as canonical payloads, adds authenticated-only access for trusted internal/external control-plane clients, and delivers logs/metrics into NATS.
+
+Phase 1 scope is request/response only. Reliability combines JetStream durability while connected with a local disk-backed buffer when disconnected, plus hybrid duplicate safety (transport dedup window and endpoint idempotency safeguards).
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
-
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [single/web/mobile - determines source structure]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Language/Version**: Rust 2021 workspace (current project baseline)  
+**Primary Dependencies**: existing `tokio`, `tonic`, `prost`, `feos-proto`; new NATS dependencies (`async-nats` JetStream client + supporting serialization/config crates)  
+**Storage**: JetStream streams (remote durable transport) + local disk spool file for offline buffering  
+**Testing**: `cargo test`, feature-matrix builds, integration tests for request/reply mapping, replay behavior, auth rejection, and gRPC parity  
+**Target Platform**: Linux hosts running FeOS services (same runtime as existing gRPC server)  
+**Project Type**: Multi-crate Rust workspace with service binaries and shared proto crate  
+**Performance Goals**: At least 99% of accepted control requests return terminal response within configured timeout under normal conditions; at least 95% log/metric events visible to subscribers within 5 seconds  
+**Constraints**: NATS is additive and optional, gRPC behavior must not regress, phase 1 excludes streaming parity, access control is authenticated-only, implementation starts from the 001 observability branch baseline  
+**Scale/Scope**: All gRPC proto definitions in `proto/v1/` are transportable through NATS request/reply payload envelopes; logging + metrics telemetry published to NATS
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*No constitution file found at `/.kittify/memory/constitution.md`. Section skipped.*
 
-[Gates determined based on constitution file]
+Pre-design gates for this feature:
+
+- **Gate A (Baseline alignment)**: Implementation branch must include outputs from `001-opentelemetry-observability-infrastructure` before NATS integration work starts.
+- **Gate B (Transport safety)**: gRPC remains active and behaviorally unchanged when NATS is enabled.
+- **Gate C (Feature gating)**: Build without NATS must compile with zero NATS runtime behavior.
+- **Gate D (Security minimum)**: NATS control path must reject unauthenticated requests.
+
+All gates are compatible with current planning decisions.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```
-kitty-specs/[###-feature]/
-├── plan.md              # This file (/spec-kitty.plan command output)
-├── research.md          # Phase 0 output (/spec-kitty.plan command)
-├── data-model.md        # Phase 1 output (/spec-kitty.plan command)
-├── quickstart.md        # Phase 1 output (/spec-kitty.plan command)
-├── contracts/           # Phase 1 output (/spec-kitty.plan command)
-└── tasks.md             # Phase 2 output (/spec-kitty.tasks command - NOT created by /spec-kitty.plan)
+kitty-specs/002-nats-control-transport-for-grpc-protos/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   ├── README.md
+│   ├── nats-control-v1.proto
+│   └── nats-observability-v1.proto
+└── tasks.md               # created later by /spec-kitty.tasks
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 
 ```
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+Cargo.toml                                 # workspace members/dependencies/features
+feos/Cargo.toml                            # add feature flags and wiring deps
+feos/src/lib.rs                            # wire NATS control transport with gRPC server lifecycle
+feos/src/setup.rs                          # load config, initialize transport, lifecycle hooks
 
-tests/
-├── contract/
-├── integration/
-└── unit/
+feos/proto/Cargo.toml                      # include transport contract compilation support
+feos/proto/build.rs                        # compile transport envelope/observability protos
+feos/proto/src/lib.rs                      # expose generated modules
 
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
+proto/v1/*.proto                           # existing gRPC contracts reused as payload schemas
+proto/v1/nats_control.proto                # transport envelope contract (new)
+proto/v1/nats_observability.proto          # log/metric transport contract (new)
 
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+feos/nats/                                 # new in-process NATS adapter crate
+├── Cargo.toml
+└── src/
+    ├── lib.rs
+    ├── config.rs                          # nats transport config + validation
+    ├── subjects.rs                        # deterministic subject mapping
+    ├── control/
+    │   ├── ingress.rs                     # request subscription and decode
+    │   ├── dispatch.rs                    # invoke service handlers in-process
+    │   ├── auth.rs                        # authenticated-only access checks
+    │   └── dedup.rs                       # transport dedup window by request identity
+    ├── telemetry/
+    │   ├── logs.rs                        # log event publishing
+    │   ├── metrics.rs                     # metric event publishing
+    │   └── correlate.rs                   # attach request correlation context
+    └── reliability/
+        ├── jetstream.rs                   # online publish path
+        ├── spool.rs                       # local disk buffer file for offline mode
+        └── replay.rs                      # replay spool to JetStream on reconnect
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: Keep NATS responsibilities isolated in a dedicated in-process adapter crate (`feos/nats`) while reusing existing gRPC service contracts and runtime service implementations. This minimizes gRPC regression risk and keeps feature gating clear.
+
+## Planning Decisions
+
+### PD1. In-process adapter, no sidecar gateway
+
+NATS request handling runs in the FeOS process and dispatches to existing service logic. This avoids another deployable component and keeps behavior aligned with gRPC paths.
+
+### PD2. Contract reuse policy
+
+Business payloads are serialized from existing `proto/v1/*.proto` request/response messages. New proto contracts define only transport envelopes and observability events.
+
+### PD3. Security floor for phase 1
+
+Access model is authenticated-only. Fine-grained per-method authorization is deferred to a follow-up phase.
+
+### PD4. Reliability model
+
+Publishing and replies use JetStream when connected. During outages, events and pending publications are stored in local disk spool files and replayed after reconnect.
+
+### PD5. Duplicate-safety model
+
+Use a hybrid strategy: a bounded transport dedup window keyed by request identity plus endpoint-level idempotency checks for mutating operations.
+
+### PD6. Scope boundary
+
+Only request/response is included in this feature. Streaming method parity is explicitly deferred.
+
+## Dependency Graph
+
+```
+Baseline dependency:
+  001-opentelemetry-observability-infrastructure landing branch
+    -> required before starting this feature's implementation
+
+Implementation flow:
+  Transport contracts (nats_control + nats_observability)
+    -> NATS config + subject mapping
+      -> control ingress/authenticated-only checks
+        -> in-process dispatch + transport dedup
+          -> telemetry publish pipeline (logs + metrics)
+            -> local spool + replay + reconnect handling
+              -> integration wiring in feos startup/runtime
+```
+
+## Risk Register
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Branch baseline mismatch with feature 001 outputs | High | Require implementation to branch from 001 observability landing branch or include equivalent commits before coding |
+| Duplicate side effects under retry storms | High | Hybrid dedup design + mandatory request identity + endpoint idempotency tests |
+| NATS outage causing telemetry loss | Medium | Local disk spool with replay and overflow metrics |
+| Authenticated-only model too coarse for some clients | Medium | Explicitly scope as phase 1; add policy-based authorization in follow-up feature |
+| gRPC behavioral regression from shared handlers | Medium | Maintain parity tests that compare NATS and gRPC outcomes for mapped operations |
 
 ## Complexity Tracking
 
-*Fill ONLY if Constitution Check has violations that must be justified*
-
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+No constitution violations to justify.
