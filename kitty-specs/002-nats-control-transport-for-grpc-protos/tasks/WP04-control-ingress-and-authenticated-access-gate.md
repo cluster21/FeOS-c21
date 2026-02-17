@@ -2,7 +2,7 @@
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
 lane: "for_review"
-dependencies: []
+dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
@@ -197,7 +197,20 @@ spec-kitty implement WP04 --base WP02,WP03
 
 ## Completion Notes
 
-_To be filled by implementing agent._
+- Supported status mapping is implemented for decode/auth/deadline/dispatch paths:
+  - `INVALID_REQUEST` (`DECODE_FAILED`, unknown method)
+  - `UNAUTHENTICATED` (missing/invalid principal)
+  - `TIMEOUT` (`DEADLINE_EXCEEDED` for pre-dispatch and dispatch timeout)
+  - `INTERNAL_ERROR` (dispatcher internal failures)
+- Admission assumptions:
+  - `principal_id` must be non-empty after trimming whitespace.
+  - Unauthenticated requests are rejected before dispatch invocation.
+- Validation evidence:
+  - Added ingress integration tests at `feos/nats/tests/ingress_pipeline_integration.rs`
+    covering valid, malformed, unauthenticated, and timeout flows.
+  - `cargo fmt --all --check` passes.
+  - Runtime cargo test/check commands are currently blocked by environment toolchain
+    instability (`rustc` SIGSEGV and `ld.so` assertion failures).
 
 ## Activity Log
 
@@ -214,3 +227,4 @@ _To be filled by implementing agent._
 - 2026-02-17T16:58:46Z – opencode – shell_pid=2090598 – lane=doing – Started implementation via workflow command
 - 2026-02-17T17:04:39Z – opencode – shell_pid=2090598 – lane=doing – Completion protocol evidence: status mapping uses INVALID_REQUEST/UNAUTHENTICATED/TIMEOUT/INTERNAL_ERROR paths in ingress+dispatch; principal invariant is non-empty trimmed principal_id required before dispatch; validation commands run: cargo fmt --all --check (pass), cargo test -p feos-nats (ld.so assertion fail), cargo test -p feos-nats --test ingress_pipeline_integration --no-run (rustc SIGSEGV in environment), cargo check -p feos-nats --all-targets (rustc/ld.so failures).
 - 2026-02-17T17:05:00Z – opencode – shell_pid=2090598 – lane=for_review – Ready for review: added ingress integration test coverage under feos/nats/tests (valid, malformed, unauthenticated, timeout) and refactored ingress with public process_raw_payload/process_envelope helpers used by loop. Commit 3eb53d4.
+- 2026-02-17T17:06:31Z – opencode – shell_pid=2090598 – lane=for_review – Updated completion notes section and aligned frontmatter dependencies to WP02/WP03 while keeping lane in for_review.
