@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
 agent: "opencode"
 shell_pid: "2381818"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -246,6 +246,7 @@ Total: 171 tests, 0 failures
 - 2026-02-17T14:42:29Z – codex-r2 – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-17T15:14:45Z – codex-r2 – shell_pid=1920431 – lane=for_review – Already implemented: commit 5c1150c in worktree. T032-T038 complete with 171 tests passing.
 - 2026-02-17T20:06:42Z – opencode – shell_pid=2381818 – lane=doing – Started review via workflow command
+- 2026-02-17T20:07:42Z – opencode – shell_pid=2381818 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -253,21 +254,47 @@ Total: 171 tests, 0 failures
 **Status**: ❌ Changes Requested
 **Date**: 2026-02-17
 
-**Status**: ❌ Needs changes
+**Issue 1 (blocking): Replay still drops failed records (data-loss path remains)**
 
-**Issue 1: Replay drops failed records, violating no-data-loss default**
-- In `feos/nats/src/reliability/replay.rs`, failed publishes are marked as `records_skipped` and checkpoint offset is advanced past those records.
-- `remaining` is computed as `total - replayed - skipped`, so runs with skipped records still become `fully_drained = true` and clear the spool/checkpoint.
-- This causes data loss after retry exhaustion instead of retention for later recovery.
+In `feos/nats/src/reliability/replay.rs`, failed publishes still advance checkpoint and are counted as skipped:
+- failure path updates `checkpoint.offset = current_offset` and saves checkpoint,
+- `remaining = total - replayed - skipped`,
+- skipped records can still lead to `fully_drained = true`, which clears spool/checkpoint.
 
-**Issue 2: Cancellation is converted into skip instead of interruption**
-- `publish_with_retry()` returns `Err("replay cancelled")` when cancel is set, but `run()` treats all `Err(...)` as skipped-record failures and continues processing.
-- This can silently skip records during connectivity changes rather than stopping replay safely.
+This violates the no-data-loss default for outage/retry reliability.
 
-**Required fixes before re-review**
-- Do not advance checkpoint past failed/cancelled records by default.
-- Do not clear spool when failures/skips occurred unless an explicit drop policy is configured.
-- Propagate cancellation as `ReplayError::Interrupted` (or equivalent hard stop), preserving unreplayed records.
+How to fix:
+- Do not advance checkpoint past failed records by default.
+- Do not clear spool/checkpoint when replay has failures unless an explicit drop policy is configured.
 
-- [x] DONE: Feedback addressed by codex-r2. <!-- done: addressed by codex-r2 at 2026-02-17T15:14:45Z -->
+**Issue 2 (blocking): Cancellation is still converted to skip-style flow instead of hard interruption**
+
+`publish_with_retry()` returns `Err("replay cancelled")`, but `run()` treats all `Err(...)` as skipped records and continues iterating instead of stopping replay safely.
+
+How to fix:
+- Propagate cancellation as `ReplayError::Interrupted` (or equivalent hard stop) from the publish path.
+- Preserve unreplayed records and checkpoint state for safe resume.
+
+**Issue 3 (metadata consistency): dependency declarations do not match coupling**
+
+WP06 frontmatter still declares `dependencies: []`, but this WP depends on WP04 ingress/dispatch foundations in plan and implementation flow.
+
+How to fix:
+- Align WP06 frontmatter dependencies with actual coupling before re-review.
+
+**dependency_check / dependent_check / verify_instruction**
+
+- `dependency_check`: frontmatter declares no dependencies.
+- `verify_instruction`: declaration mismatches actual coupling (WP04 required baseline).
+- `dependent_check`: `tasks.md` indicates WP07 and WP08 depend on WP06.
+
+**rebase_warning (changes requested + dependents exist)**
+
+After WP06 fixes are merged, downstream branches should rebase:
+- `cd .worktrees/002-nats-control-transport-for-grpc-protos-WP07 && git rebase 002-nats-control-transport-for-grpc-protos-WP06`
+- `cd .worktrees/002-nats-control-transport-for-grpc-protos-WP08 && git rebase 002-nats-control-transport-for-grpc-protos-WP06`
+
+**Validation note**
+
+This environment still shows runtime instability for test execution (`ld.so` assertion failures), so command-level reproduction is limited; findings above are confirmed by direct code inspection.
 
