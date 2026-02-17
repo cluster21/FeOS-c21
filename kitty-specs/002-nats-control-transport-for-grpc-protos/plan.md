@@ -23,7 +23,7 @@ Phase 1 scope is request/response only. Reliability combines JetStream durabilit
 
 ## Constitution Check
 
-*No constitution file found at `/.kittify/memory/constitution.md`. Section skipped.*
+*No constitution file found at `/.kittify/memory/constitution.md` at time of planning. If a constitution is added later, re-run `/spec-kitty.analyze` to check alignment.*
 
 Pre-design gates for this feature:
 
@@ -46,8 +46,8 @@ kitty-specs/002-nats-control-transport-for-grpc-protos/
 ├── quickstart.md
 ├── contracts/
 │   ├── README.md
-│   ├── nats-control-v1.proto
-│   └── nats-observability-v1.proto
+│   ├── nats_control.proto
+│   └── nats_observability.proto
 └── tasks.md               # created later by /spec-kitty.tasks
 ```
 
@@ -64,8 +64,8 @@ feos/proto/build.rs                        # compile transport envelope/observab
 feos/proto/src/lib.rs                      # expose generated modules
 
 proto/v1/*.proto                           # existing gRPC contracts reused as payload schemas
-proto/v1/nats_control.proto                # transport envelope contract (new)
-proto/v1/nats_observability.proto          # log/metric transport contract (new)
+proto/v1/nats_control.proto                # transport envelope contract (new, maps to ControlRequestEnvelope/ControlResponseEnvelope)
+proto/v1/nats_observability.proto          # log/metric transport contract (new, maps to LogTransportEvent/MetricTransportEvent)
 
 feos/nats/                                 # new in-process NATS adapter crate
 ├── Cargo.toml
@@ -123,14 +123,15 @@ Baseline dependency:
   001-opentelemetry-observability-infrastructure landing branch
     -> required before starting this feature's implementation
 
-Implementation flow:
-  Transport contracts (nats_control + nats_observability)
-    -> NATS config + subject mapping
-      -> control ingress/authenticated-only checks
-        -> in-process dispatch + transport dedup
-          -> telemetry publish pipeline (logs + metrics)
-            -> local spool + replay + reconnect handling
-              -> integration wiring in feos startup/runtime
+Implementation DAG (WP dependencies):
+  WP01 (scaffold)
+    -> WP02 (transport contracts)
+      -> WP03 (config + subjects + JetStream) [also depends on WP01]
+        -> WP04 (control ingress + auth) [also depends on WP02]
+          -> WP05 (full unary dispatch)     [parallel with WP06]
+          -> WP06 (retry safety + spool)    [parallel with WP05]
+            -> WP07 (telemetry transport) [depends on WP03 + WP06]
+              -> WP08 (integration + readiness) [depends on WP05 + WP06 + WP07]
 ```
 
 ## Risk Register

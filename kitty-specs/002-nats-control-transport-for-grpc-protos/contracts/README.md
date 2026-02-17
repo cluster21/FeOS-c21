@@ -31,10 +31,21 @@ Examples:
 - `feos.node-a.control.image.pull_image`
 - `feos.node-a.control.task.wait`
 
+Wildcard subscription patterns (used by ingress listeners):
+
+- `feos.<node_id>.control.>` — subscribe to all control requests for a specific node
+- `feos.<node_id>.control.<service>.*` — subscribe to all methods of a specific service on a node
+- `feos.*.control.>` — subscribe to control requests across all nodes (fleet-level)
+
 Observability subjects:
 
 - `feos.<node_id>.telemetry.logs`
 - `feos.<node_id>.telemetry.metrics`
+
+Observability wildcard patterns:
+
+- `feos.<node_id>.telemetry.>` — subscribe to all telemetry for a specific node
+- `feos.*.telemetry.>` — subscribe to all telemetry across all nodes
 
 ## Compatibility Rules
 

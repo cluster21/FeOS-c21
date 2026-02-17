@@ -65,7 +65,7 @@ Acceptance test:
 - Given NATS transport is enabled
 - When supervised workloads and service calls generate logs/metrics
 - Then corresponding events are published to configured NATS subjects
-- And event consumers can read them within expected timeliness
+- And event consumers can read them within 5 seconds under normal operating conditions
 
 ### Scenario 5: Feature gate disables all NATS behavior cleanly
 
@@ -96,7 +96,7 @@ Acceptance test:
 
 - **FR-008**: NATS request handling SHALL follow at-least-once delivery assumptions.
 - **FR-009**: Clients SHALL be able to retry requests with stable request identity metadata.
-- **FR-010**: Endpoints with side effects SHALL enforce safe duplicate handling behavior under retries.
+- **FR-010**: Endpoints with side effects SHALL enforce safe duplicate handling behavior under retries, where "safe" means no unintended state mutation beyond the first accepted execution for a given request identity. Phase 1 provides a transport-level dedup cache and an idempotency guard trait framework; per-endpoint idempotency key logic is deferred to a follow-up phase.
 - **FR-011**: Timeout and retry outcomes SHALL be surfaced with clear, machine-readable error semantics.
 
 ### Observability Transport
@@ -117,10 +117,12 @@ Acceptance test:
 - **EC-002**: NATS disconnect during in-flight request/reply.
 - **EC-003**: Duplicate request deliveries after client retry.
 - **EC-004**: Unknown or unsupported method mapping requested over NATS.
-- **EC-005**: Large response payload near transport limits.
+- **EC-005**: Large response payload near transport limits. The implementation enforces a 4 MiB request payload guardrail (`MAX_CONTROL_PAYLOAD_BYTES`). Responses exceeding the NATS server's `max_payload` setting (default 1 MiB) will fail at the transport layer; operators should size their NATS server accordingly or ensure responses stay within limits.
 - **EC-006**: Partial observability publish failure while control operation succeeds.
 
 ## Success Criteria
+
+"Normal operating conditions" for SC-003 and SC-005 means: NATS broker is reachable, network latency is below 100ms, and the system is operating within its designed concurrency limits (no broker partition, no resource exhaustion).
 
 - **SC-001**: 100% of in-scope request/response operations defined for phase 1 are invocable via NATS and produce contract-valid responses.
 - **SC-002**: 0 critical regressions in baseline gRPC user flows after enabling NATS transport.
@@ -131,12 +133,12 @@ Acceptance test:
 
 ## Key Entities
 
-- **ControlRequest**: Transport-level request carrying method mapping, business payload, request identity, and deadline metadata.
-- **ControlResponse**: Transport-level response carrying result payload or explicit failure details.
-- **RequestIdentity**: Stable metadata used for retries, correlation, and duplicate-safety handling.
-- **TrustedClientPrincipal**: Authenticated/authorized internal service or external control-plane identity allowed to use NATS control transport.
-- **TelemetryEvent**: Log or metrics event published to NATS and linked to request context where applicable.
-- **MethodMapping**: Canonical mapping between a gRPC method contract and NATS subject routing.
+- **ControlRequestEnvelope** (`nats_control.proto`): Transport-level request carrying method mapping, business payload (`request_id`, `correlation_id`, `deadline_unix_ms`), and deadline metadata.
+- **ControlResponseEnvelope** (`nats_control.proto`): Transport-level response carrying result payload, `ResponseStatus`, or explicit failure details.
+- **Request Identity**: Stable metadata (`request_id` field on `ControlRequestEnvelope`) used for retries, correlation, and duplicate-safety handling. Not a separate type; it is a field-level concept.
+- **TrustedClientPrincipal**: Authenticated/authorized internal service or external control-plane identity allowed to use NATS control transport. Represented by the `principal_id` field on `ControlRequestEnvelope`.
+- **LogTransportEvent** / **MetricTransportEvent** (`nats_observability.proto`): Log or metrics events published to NATS and linked to request context via `correlation_id` where applicable.
+- **MethodMapping**: Canonical mapping between a gRPC method contract and NATS subject routing, implemented via `SubjectBuilder` and `normalize_grpc_service()`.
 
 ## Assumptions
 
