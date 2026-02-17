@@ -1,7 +1,7 @@
 ---
 work_package_id: WP05
 title: Full Unary RPC Dispatch Coverage
-lane: "planned"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T025, T026, T027, T028, T029, T030, T031]
 assignee: ''
 agent: "codex-r8"
 shell_pid: "1920431"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -208,3 +208,4 @@ _To be filled by implementing agent._
 - 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
 - 2026-02-17T15:27:49Z – codex-r8 – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-17T15:33:22Z – codex-r8 – shell_pid=1920431 – lane=planned – Moved to planned
+- 2026-02-17T15:36:53Z – codex-r8 – shell_pid=1920431 – lane=for_review – Implemented: T025-T031, full unary RPC dispatch coverage
