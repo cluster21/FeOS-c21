@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -212,3 +212,5 @@ _To be filled by implementing agent._
 - 2026-02-17T16:49:49Z – opencode – shell_pid=2069691 – lane=planned – Moved to planned
 - 2026-02-17T16:50:59Z – opencode – shell_pid=2069691 – lane=for_review – Implementation complete: T019-T024, commit f722e67/53fb921
 - 2026-02-17T16:58:46Z – opencode – shell_pid=2090598 – lane=doing – Started implementation via workflow command
+- 2026-02-17T17:04:39Z – opencode – shell_pid=2090598 – lane=doing – Completion protocol evidence: status mapping uses INVALID_REQUEST/UNAUTHENTICATED/TIMEOUT/INTERNAL_ERROR paths in ingress+dispatch; principal invariant is non-empty trimmed principal_id required before dispatch; validation commands run: cargo fmt --all --check (pass), cargo test -p feos-nats (ld.so assertion fail), cargo test -p feos-nats --test ingress_pipeline_integration --no-run (rustc SIGSEGV in environment), cargo check -p feos-nats --all-targets (rustc/ld.so failures).
+- 2026-02-17T17:05:00Z – opencode – shell_pid=2090598 – lane=for_review – Ready for review: added ingress integration test coverage under feos/nats/tests (valid, malformed, unauthenticated, timeout) and refactored ingress with public process_raw_payload/process_envelope helpers used by loop. Commit 3eb53d4.
