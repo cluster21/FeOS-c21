@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -9,7 +9,7 @@ created_at: '2026-02-17T01:32:15Z'
 subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
 agent: "opencode"
-shell_pid: "2069691"
+shell_pid: "2090598"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -211,3 +211,4 @@ _To be filled by implementing agent._
 - 2026-02-17T16:49:09Z – opencode – shell_pid=2069691 – lane=for_review – Re-fixed: drifted due to main commit
 - 2026-02-17T16:49:49Z – opencode – shell_pid=2069691 – lane=planned – Moved to planned
 - 2026-02-17T16:50:59Z – opencode – shell_pid=2069691 – lane=for_review – Implementation complete: T019-T024, commit f722e67/53fb921
+- 2026-02-17T16:58:46Z – opencode – shell_pid=2090598 – lane=doing – Started implementation via workflow command
