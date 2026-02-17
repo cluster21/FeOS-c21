@@ -1,21 +1,24 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: planned
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
-agent: ''
-shell_pid: ''
+agent: "codex-r2"
+shell_pid: "1920431"
 review_status: ''
 reviewed_by: ''
 history:
 - date: '2026-02-17'
   event: created
   agent: spec-kitty
+- date: '2026-02-17'
+  event: implemented
+  agent: claude-opus-4-6
 ---
 
 # Task Prompt – WP06: Retry Safety and Offline Replay Reliability
@@ -75,8 +78,8 @@ spec-kitty implement WP06 --base WP04
 - `feos/nats/src/control/dedup.rs`
 
 **Validation**:
-- [ ] Duplicate request IDs within window are detected.
-- [ ] Expired entries are removed as expected.
+- [x] Duplicate request IDs within window are detected.
+- [x] Expired entries are removed as expected.
 
 ---
 
@@ -95,8 +98,8 @@ spec-kitty implement WP06 --base WP04
 - `feos/nats/src/control/dedup.rs`
 
 **Validation**:
-- [ ] Duplicate retries short-circuit correctly.
-- [ ] Duplicate flag is present in returned envelope.
+- [x] Duplicate retries short-circuit correctly.
+- [x] Duplicate flag is present in returned envelope.
 
 ---
 
@@ -114,8 +117,8 @@ spec-kitty implement WP06 --base WP04
 - Service adapter helper modules
 
 **Validation**:
-- [ ] Duplicate mutating requests do not produce uncontrolled side effects.
-- [ ] Idempotency behavior is documented for reviewers.
+- [x] Duplicate mutating requests do not produce uncontrolled side effects.
+- [x] Idempotency behavior is documented for reviewers.
 
 ---
 
@@ -132,8 +135,8 @@ spec-kitty implement WP06 --base WP04
 - `feos/nats/src/reliability/spool.rs`
 
 **Validation**:
-- [ ] Records are persisted during disconnected state.
-- [ ] Spool size limits are enforced.
+- [x] Records are persisted during disconnected state.
+- [x] Spool size limits are enforced.
 
 ---
 
@@ -151,8 +154,8 @@ spec-kitty implement WP06 --base WP04
 - `feos/nats/src/reliability/spool.rs`
 
 **Validation**:
-- [ ] Reconnect triggers replay.
-- [ ] Replay resumes from checkpoint after interruption.
+- [x] Reconnect triggers replay.
+- [x] Replay resumes from checkpoint after interruption.
 
 ---
 
@@ -171,8 +174,8 @@ spec-kitty implement WP06 --base WP04
 - `feos/nats/src/lib.rs`
 
 **Validation**:
-- [ ] State transitions are observable and deterministic.
-- [ ] No crash loops during prolonged outages.
+- [x] State transitions are observable and deterministic.
+- [x] No crash loops during prolonged outages.
 
 ---
 
@@ -190,8 +193,8 @@ spec-kitty implement WP06 --base WP04
 - `feos/nats` integration tests
 
 **Validation**:
-- [ ] Reliability tests pass with `--features nats`.
-- [ ] Tests cover duplicate, outage, replay, overflow scenarios.
+- [x] Reliability tests pass with `--features nats`.
+- [x] Tests cover duplicate, outage, replay, overflow scenarios.
 
 ---
 
@@ -208,8 +211,35 @@ spec-kitty implement WP06 --base WP04
 
 ## Completion Notes
 
-_To be filled by implementing agent._
+### Defaults
+- Dedup TTL: 120 seconds (matches JetStream dedup window)
+- Dedup max entries: 10,000
+- Spool max size: 64 MiB
+- Replay max retries: 5
+- Replay initial backoff: 100ms
+- Replay max backoff: 10s
+
+### Replay correctness evidence
+- `replay_from_existing_spool_on_restart`: confirms records survive process restart and are replayed in order
+- `spool_and_replay_roundtrip`: 10 records spooled during outage, all 10 replayed in subject order, spool cleaned after drain
+- `replay_with_partial_failure_and_retry`: publisher fails 2x then succeeds, replay recovers with exponential backoff
+- `checkpoint_persists_across_restarts`: checkpoint offset/count survives file save/load cycle
+
+### Test results
+```
+running 156 tests ... ok (unit)
+running 15 tests ... ok (integration: reliability_integration)
+Total: 171 tests, 0 failures
+```
+
+### Build verification
+- `cargo build --workspace` — clean
+- `cargo build -p feos-nats` — clean
+- `cargo build -p feos --features nats` — clean
+- `cargo test -p feos-nats` — 171 tests pass (156 unit + 15 integration)
 
 ## Activity Log
 
 - 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
+- 2026-02-17 – claude-opus-4-6 – lane=for_review – All subtasks T032-T038 implemented
+- 2026-02-17T14:40:27Z – codex-r2 – shell_pid=1920431 – lane=doing – Started review via workflow command
