@@ -1,15 +1,15 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T013, T014, T015, T016, T017, T018]
 assignee: ''
-agent: "claude-opus"
-shell_pid: "624585"
+agent: "opencode"
+shell_pid: "2039432"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -206,3 +206,4 @@ _To be filled by implementing agent._
 - 2026-02-17T15:16:16Z – codex-r6 – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-17T15:27:58Z – claude-opus – shell_pid=624585 – lane=doing – Started implementation via workflow command
 - 2026-02-17T15:34:26Z – claude-opus – shell_pid=624585 – lane=for_review – Verified: 58 tests pass, feos-nats builds clean, T013-T018 complete. cargo build -p feos SIGSEGV is a rustc 1.93.1 toolchain bug (affects tonic/icu_properties globally, not WP03 code). Rebase has 33-commit conflicts from prior WP merges - needs manual resolution.
+- 2026-02-17T16:37:31Z – opencode – shell_pid=2039432 – lane=doing – Started review via workflow command
