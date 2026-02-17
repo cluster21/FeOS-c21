@@ -1,7 +1,7 @@
 ---
 work_package_id: WP08
 title: Integration, Regression, and Readiness
-lane: "planned"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T045, T046, T047, T048, T049, T050]
 assignee: ''
 agent: "codex-r10"
 shell_pid: "1911665"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -200,3 +200,4 @@ _To be filled by implementing agent._
 - 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
 - 2026-02-17T15:27:49Z – codex-r10 – shell_pid=1911665 – lane=doing – Started review via workflow command
 - 2026-02-17T15:29:48Z – codex-r10 – shell_pid=1911665 – lane=planned – Moved to planned
+- 2026-02-17T15:36:55Z – codex-r10 – shell_pid=1911665 – lane=for_review – Implemented: T045-T050, integration regression and readiness
