@@ -3,6 +3,9 @@
 
 mod setup;
 
+#[cfg(feature = "nats")]
+mod nats_dispatch;
+
 use anyhow::Result;
 use host_service::RestartSignal;
 use image_service::IMAGE_SERVICE_SOCKET;
@@ -52,24 +55,43 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
 
     let (restart_tx, mut restart_rx) = mpsc::channel::<RestartSignal>(1);
 
-    let vm_service = initialize_vm_service(&vm_db_url).await?;
-    let container_service = initialize_container_service().await?;
+    let (vm_service, _vm_cmd_tx) = initialize_vm_service(
+        &vm_db_url,
+    )
+    .await?;
+    let (container_service, _container_cmd_tx) = initialize_container_service(
+    )
+    .await?;
 
-    let host_service = initialize_host_service(restart_tx.clone(), log_handle, ntp_servers);
+    let (host_service, _host_cmd_tx) = initialize_host_service(restart_tx.clone(), log_handle, ntp_servers);
 
-    let image_service = initialize_image_service().await?;
-    let task_service = initialize_task_service().await?;
+    let (image_service, _image_cmd_tx) = initialize_image_service(
+    )
+    .await?;
+    let (task_service, _task_cmd_tx) = initialize_task_service().await?;
 
     // NATS transport: no-op when feature disabled or config disabled.
-    // When enabled, connects to NATS and provisions JetStream streams.
+    // When enabled, connects to NATS, provisions JetStream streams, and
+    // starts the control ingress pipeline to receive requests over NATS.
     // Connection failures are logged but do not block gRPC startup.
     #[cfg(feature = "nats")]
     let _nats_adapter = {
         let nats_config = feos_nats::config::NatsTransportConfig::default();
         match feos_nats::NatsAdapter::try_init(nats_config).await {
-            Some(adapter) => {
-                info!("Main: NATS transport adapter initialized.");
-                // TODO(WP04+): Start ingress subscriptions and dispatch loop
+            Some(mut adapter) => {
+                // Build the dispatch registry with all service adapters (WP05).
+                let channels = nats_dispatch::ServiceChannels {
+                    vm_tx: _vm_cmd_tx,
+                    container_tx: _container_cmd_tx,
+                    host_tx: _host_cmd_tx,
+                    image_tx: _image_cmd_tx,
+                    task_tx: _task_cmd_tx,
+                };
+                let dispatcher = nats_dispatch::build_dispatcher(&channels);
+
+                // Start the control ingress pipeline with the fully populated dispatcher.
+                adapter.start_ingress(std::sync::Arc::new(dispatcher));
+                info!("Main: NATS transport adapter initialized with full unary dispatch coverage.");
                 Some(adapter)
             }
             None => {
