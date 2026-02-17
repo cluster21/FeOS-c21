@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -202,3 +202,4 @@ _To be filled by implementing agent._
 
 - 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
 - 2026-02-17T15:14:20Z – codex-r6 – shell_pid=1920431 – lane=doing – Started review via workflow command
+- 2026-02-17T15:14:58Z – codex-r6 – shell_pid=1920431 – lane=for_review – Implemented: T013-T018 complete, 58 tests, config/subjects/jetstream
