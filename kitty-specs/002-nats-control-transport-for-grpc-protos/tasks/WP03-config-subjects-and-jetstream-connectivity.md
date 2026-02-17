@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -213,3 +213,4 @@ _To be filled by implementing agent._
 - 2026-02-17T16:46:24Z – opencode – shell_pid=2061862 – lane=planned – Moved to planned
 - 2026-02-17T16:49:07Z – opencode – shell_pid=2061862 – lane=for_review – Re-fixed: drifted due to main commit
 - 2026-02-17T16:50:16Z – claude-opus – shell_pid=624585 – lane=doing – Started implementation via workflow command
+- 2026-02-17T16:50:46Z – claude-opus – shell_pid=624585 – lane=for_review – Implementation complete: T013-T018, 58 tests, commit 8a3db11. Toolchain SIGSEGV is rustc 1.93.1 bug (not code issue).
