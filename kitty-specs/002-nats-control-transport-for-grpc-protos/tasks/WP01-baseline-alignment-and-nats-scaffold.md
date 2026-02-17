@@ -1,15 +1,15 @@
 ---
 work_package_id: WP01
 title: Baseline Alignment and NATS Scaffold
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T001, T002, T003, T004, T005, T006]
 assignee: ""
-agent: ""
-shell_pid: ""
+agent: "claude-code"
+shell_pid: "241176"
 review_status: ""
 reviewed_by: ""
 history:
@@ -210,3 +210,4 @@ _To be filled by implementing agent._
 ## Activity Log
 
 - 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
+- 2026-02-17T01:43:48Z – claude-code – shell_pid=241176 – lane=doing – Started implementation via workflow command
