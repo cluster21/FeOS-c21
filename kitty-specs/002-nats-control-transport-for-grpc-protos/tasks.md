@@ -28,12 +28,12 @@
 **Prompt**: `kitty-specs/002-nats-control-transport-for-grpc-protos/tasks/WP01-baseline-alignment-and-nats-scaffold.md`
 
 **Subtasks**: T001–T006
-- [ ] T001: Verify and import the 001 observability baseline into this feature branch before any NATS code work.
-- [ ] T002: Create `feos/nats` crate structure (`config`, `subjects`, `control`, `telemetry`, `reliability` modules).
-- [ ] T003: Add workspace/Cargo feature wiring for optional `nats` support (`Cargo.toml`, `feos/Cargo.toml`).
-- [ ] T004: Add initial proto feature placeholders in `feos/proto` so NATS contract modules can be conditionally compiled.
-- [ ] T005: Introduce no-op adapter interface and startup toggle path so disabled mode keeps existing behavior.
-- [ ] T006: Run baseline build checks with and without `nats` feature.
+- [x] T001: Verify and import the 001 observability baseline into this feature branch before any NATS code work.
+- [x] T002: Create `feos/nats` crate structure (`config`, `subjects`, `control`, `telemetry`, `reliability` modules).
+- [x] T003: Add workspace/Cargo feature wiring for optional `nats` support (`Cargo.toml`, `feos/Cargo.toml`).
+- [x] T004: Add initial proto feature placeholders in `feos/proto` so NATS contract modules can be conditionally compiled.
+- [x] T005: Introduce no-op adapter interface and startup toggle path so disabled mode keeps existing behavior.
+- [x] T006: Run baseline build checks with and without `nats` feature.
 
 **Dependencies**: None
 Depends on: None
