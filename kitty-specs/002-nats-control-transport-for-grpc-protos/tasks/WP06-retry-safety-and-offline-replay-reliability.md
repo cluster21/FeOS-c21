@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -243,3 +243,4 @@ Total: 171 tests, 0 failures
 - 2026-02-17T01:32:15Z – spec-kitty – lane=planned – Prompt generated via /spec-kitty.tasks
 - 2026-02-17 – claude-opus-4-6 – lane=for_review – All subtasks T032-T038 implemented
 - 2026-02-17T14:40:27Z – codex-r2 – shell_pid=1920431 – lane=doing – Started review via workflow command
+- 2026-02-17T14:41:51Z – codex-r2 – shell_pid=1920431 – lane=for_review – Moved to for_review
