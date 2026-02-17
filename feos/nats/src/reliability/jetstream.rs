@@ -11,10 +11,12 @@
 //! Connection failures are surfaced as errors without crashing the startup path.
 
 use crate::config::{NatsAuthConfig, NatsAuthMode, NatsTransportConfig};
+use crate::reliability::spool::{DiskSpool, SpoolConfig, SpoolError, SpoolRecord};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use thiserror::Error;
-use tokio::sync::watch;
+use tokio::sync::{watch, Mutex};
 use tracing::{error, info, warn};
 
 /// Connection state observable by downstream components.
@@ -193,6 +195,200 @@ impl JetStreamManager {
     pub fn config(&self) -> &NatsTransportConfig {
         &self.config
     }
+
+    /// Get a clone of the state sender for external state updates.
+    pub fn state_sender(&self) -> Arc<watch::Sender<ConnectionState>> {
+        self._state_tx.clone()
+    }
+}
+
+// --- WP06: Reliable publisher with connectivity-aware routing ---
+
+/// Errors from the reliable publisher.
+#[derive(Debug, Error)]
+pub enum PublishError {
+    #[error("JetStream publish failed: {0}")]
+    JetStreamFailed(String),
+
+    #[error("spool write failed: {0}")]
+    SpoolFailed(#[from] SpoolError),
+
+    #[error("publish rejected: transport in failed state")]
+    TransportFailed,
+}
+
+/// Counters for reliable publisher observability.
+#[derive(Debug, Default, Clone)]
+pub struct PublishCounters {
+    /// Records published directly to JetStream.
+    pub jetstream_publishes: u64,
+    /// Records written to spool (offline mode).
+    pub spool_writes: u64,
+    /// Spool overflow rejections.
+    pub spool_overflows: u64,
+    /// State transitions observed.
+    pub state_transitions: u64,
+}
+
+/// A connectivity-aware publisher that routes to JetStream when connected
+/// and to the local disk spool when disconnected.
+///
+/// This is the primary publish API for telemetry and other outbound messages.
+/// Control request responses go through the NATS client directly (low-latency
+/// path), but telemetry events use this reliable publisher.
+pub struct ReliablePublisher {
+    /// JetStream context for online publishing.
+    jetstream: async_nats::jetstream::Context,
+    /// Connection state watcher.
+    state_rx: watch::Receiver<ConnectionState>,
+    /// Disk spool for offline buffering.
+    spool: Mutex<DiskSpool>,
+    /// Observable counters.
+    counters: Mutex<PublishCounters>,
+}
+
+impl ReliablePublisher {
+    /// Create a new reliable publisher.
+    pub fn new(
+        jetstream: async_nats::jetstream::Context,
+        state_rx: watch::Receiver<ConnectionState>,
+        spool_config: SpoolConfig,
+    ) -> Result<Self, SpoolError> {
+        let spool = DiskSpool::open(spool_config)?;
+        Ok(Self {
+            jetstream,
+            state_rx,
+            spool: Mutex::new(spool),
+            counters: Mutex::new(PublishCounters::default()),
+        })
+    }
+
+    /// Publish a message to the given subject.
+    ///
+    /// Routing behavior:
+    /// - **Connected**: publish to JetStream directly.
+    /// - **Disconnected/Reconnecting**: write to disk spool.
+    /// - **Failed**: reject with error.
+    pub async fn publish(
+        &self,
+        subject: &str,
+        payload: Vec<u8>,
+        nats_msg_id: Option<String>,
+    ) -> Result<(), PublishError> {
+        let state = *self.state_rx.borrow();
+
+        match state {
+            ConnectionState::Connected => {
+                self.publish_jetstream(subject, payload, nats_msg_id).await
+            }
+            ConnectionState::Disconnected | ConnectionState::Reconnecting => {
+                self.publish_spool(subject, payload, nats_msg_id).await
+            }
+            ConnectionState::Failed => {
+                // Still try to spool — the data might be valuable for later recovery
+                warn!(
+                    subject = %subject,
+                    "ReliablePublisher: Transport in failed state, attempting spool"
+                );
+                self.publish_spool(subject, payload, nats_msg_id).await
+            }
+        }
+    }
+
+    /// Publish directly to JetStream.
+    async fn publish_jetstream(
+        &self,
+        subject: &str,
+        payload: Vec<u8>,
+        nats_msg_id: Option<String>,
+    ) -> Result<(), PublishError> {
+        let ack = if let Some(ref msg_id) = nats_msg_id {
+            let publish = async_nats::jetstream::context::Publish::build()
+                .payload(payload.into())
+                .message_id(msg_id.as_str());
+            self.jetstream
+                .send_publish(subject.to_string(), publish)
+                .await
+                .map_err(|e| PublishError::JetStreamFailed(e.to_string()))?
+        } else {
+            self.jetstream
+                .publish(subject.to_string(), payload.into())
+                .await
+                .map_err(|e| PublishError::JetStreamFailed(e.to_string()))?
+        };
+
+        // Wait for ack
+        ack.await
+            .map_err(|e| PublishError::JetStreamFailed(format!("ack failed: {e}")))?;
+
+        let mut counters = self.counters.lock().await;
+        counters.jetstream_publishes += 1;
+
+        Ok(())
+    }
+
+    /// Write to the offline spool.
+    async fn publish_spool(
+        &self,
+        subject: &str,
+        payload: Vec<u8>,
+        nats_msg_id: Option<String>,
+    ) -> Result<(), PublishError> {
+        let record = SpoolRecord {
+            subject: subject.to_string(),
+            payload,
+            nats_msg_id,
+            spooled_at_ms: now_millis(),
+            replay_attempts: 0,
+        };
+
+        let mut spool = self.spool.lock().await;
+        match spool.append(&record) {
+            Ok(()) => {
+                let mut counters = self.counters.lock().await;
+                counters.spool_writes += 1;
+                Ok(())
+            }
+            Err(SpoolError::Overflow { current_bytes, max_bytes }) => {
+                let mut counters = self.counters.lock().await;
+                counters.spool_overflows += 1;
+                Err(PublishError::SpoolFailed(SpoolError::Overflow {
+                    current_bytes,
+                    max_bytes,
+                }))
+            }
+            Err(e) => Err(PublishError::SpoolFailed(e)),
+        }
+    }
+
+    /// Get the current connection state.
+    pub fn state(&self) -> ConnectionState {
+        *self.state_rx.borrow()
+    }
+
+    /// Get a snapshot of the publish counters.
+    pub async fn counters(&self) -> PublishCounters {
+        self.counters.lock().await.clone()
+    }
+
+    /// Check if the spool has pending records that need replay.
+    pub async fn has_pending_spool(&self) -> bool {
+        let spool = self.spool.lock().await;
+        spool.has_records()
+    }
+
+    /// Get the spool file path.
+    pub async fn spool_path(&self) -> PathBuf {
+        let spool = self.spool.lock().await;
+        spool.path().to_path_buf()
+    }
+}
+
+fn now_millis() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
 }
 
 /// Build NATS connection options with the appropriate auth mode.

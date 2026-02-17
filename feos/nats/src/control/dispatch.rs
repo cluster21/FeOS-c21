@@ -206,6 +206,104 @@ impl ControlDispatcher for RegistryDispatcher {
     }
 }
 
+// --- WP06: Endpoint idempotency safeguard hooks ---
+
+/// Classification of an endpoint's mutation behavior for idempotency decisions.
+///
+/// This is used by the dispatch layer to determine whether additional
+/// idempotency safeguards are needed beyond transport-level dedup.
+///
+/// ## Design rationale
+///
+/// Transport-level dedup (TTL-bounded cache in `control/dedup.rs`) handles
+/// short-window exact duplicates. However, for mutating operations, duplicate
+/// retries that arrive after the dedup window expires could still cause
+/// unintended side effects. Endpoint-level classification enables the
+/// dispatch layer to apply appropriate safeguards per-method.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EndpointMutability {
+    /// Read-only endpoint — safe to retry without any guards.
+    /// Examples: GetVm, ListVms, Hostname, GetMemory
+    ReadOnly,
+    /// Create/mutating endpoint — may need idempotency key checking.
+    /// Examples: CreateVm, CreateContainer, PullImage
+    Mutating,
+    /// Naturally idempotent mutating endpoint — repeated calls produce the same result.
+    /// Examples: DeleteVm, ShutdownVm, StopContainer
+    IdempotentMutating,
+}
+
+/// Trait for endpoints to declare their idempotency characteristics.
+///
+/// Implement this for service-specific command types to enable the dispatch
+/// layer to apply appropriate safeguards. A default implementation classifies
+/// all endpoints as `ReadOnly` (safe).
+pub trait IdempotencyGuard {
+    /// Return the mutation classification for this endpoint.
+    fn mutability(&self) -> EndpointMutability {
+        EndpointMutability::ReadOnly
+    }
+
+    /// Check whether a request with this identity has already been processed
+    /// at the application level, beyond transport dedup.
+    ///
+    /// For `Mutating` endpoints, this hook allows checking application state
+    /// (e.g., "does a VM with this creation request_id already exist?").
+    /// Returns `Some(payload)` with a cached response if the operation was
+    /// already applied, or `None` to proceed with normal dispatch.
+    ///
+    /// Default implementation always returns `None` (no app-level guard).
+    fn check_idempotency(&self, _request_id: &str) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+/// Classify a service/method pair by mutation behavior.
+///
+/// This provides a static classification based on known method semantics.
+/// Methods not explicitly listed default to `ReadOnly`.
+///
+/// ## Classification rules
+///
+/// - **ReadOnly**: Get*, List*, Hostname, GetMemory, GetCPUInfo, etc.
+/// - **Mutating**: Create*, PullImage, Start*, AttachDisk, AttachNic
+/// - **IdempotentMutating**: Delete*, Shutdown*, Stop*, Pause*, Resume*,
+///   DetachDisk, DetachNic, Reboot, UpgradeFeosBinary, Kill
+pub fn classify_endpoint(service: &str, method: &str) -> EndpointMutability {
+    // Read-only patterns
+    if method.starts_with("Get")
+        || method.starts_with("List")
+        || method == "Hostname"
+        || method == "Ping"
+        || method == "PingVm"
+        || method == "Wait"
+        || method.starts_with("Stream")
+        || method.starts_with("Watch")
+        || method == "GetVersionInfo"
+    {
+        return EndpointMutability::ReadOnly;
+    }
+
+    // Naturally idempotent mutating operations
+    if method.starts_with("Delete")
+        || method.starts_with("Shutdown")
+        || method.starts_with("Stop")
+        || method.starts_with("Pause")
+        || method.starts_with("Resume")
+        || method.starts_with("Detach")
+        || method == "Reboot"
+        || method == "UpgradeFeosBinary"
+        || method == "Kill"
+    {
+        return EndpointMutability::IdempotentMutating;
+    }
+
+    // Remaining methods are considered mutating (create, start, attach, pull, etc.)
+    // These need idempotency safeguards for retry safety.
+    let _ = service; // service context available for future refinement
+    EndpointMutability::Mutating
+}
+
 // --- WP05: Generic adapter helpers for building per-service dispatch handlers ---
 
 /// Map a gRPC status code to the corresponding NATS response status.

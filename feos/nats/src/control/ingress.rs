@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! NATS control ingress: subscribe to control subjects, decode
-//! [`ControlRequestEnvelope`] messages, enforce authentication, dispatch
-//! to service handlers, and return response envelopes.
+//! [`ControlRequestEnvelope`] messages, enforce authentication, check dedup,
+//! dispatch to service handlers, and return response envelopes.
 //!
 //! The ingress loop runs as a background task spawned during NATS adapter
 //! initialization. It processes requests sequentially per subscription
@@ -11,37 +11,38 @@
 //!
 //! 1. Decode envelope from raw bytes
 //! 2. Authenticate (reject unauthenticated)
-//! 3. Check deadline
-//! 4. Dispatch to registered handler
-//! 5. Encode and publish response
+//! 3. Check dedup cache (suppress duplicates)
+//! 4. Check deadline
+//! 5. Dispatch to registered handler
+//! 6. Record terminal result in dedup cache
+//! 7. Encode and publish response
 
 use crate::control::auth::{self, AuthResult};
+use crate::control::dedup::{DedupCache, DedupConfig, DedupLookup, DedupTerminalStatus};
 use crate::control::dispatch::{ControlDispatcher, DispatchContext, DispatchResult};
 use crate::subjects::SubjectBuilder;
 use feos_proto::nats_control::{ControlRequestEnvelope, ControlResponseEnvelope, ResponseStatus};
-use futures::StreamExt;
 use prost::Message;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use futures::StreamExt;
+use tokio::sync::Mutex;
 use tracing::{error, info, warn};
-
-/// Maximum allowed request payload size (4 MiB).
-///
-/// Requests exceeding this limit are rejected before decode to prevent
-/// resource exhaustion. See spec EC-005.
-pub const MAX_CONTROL_PAYLOAD_BYTES: usize = 4 * 1024 * 1024;
 
 /// Configuration for the ingress pipeline.
 #[derive(Debug, Clone)]
 pub struct IngressConfig {
     /// Default request timeout in milliseconds (used when deadline_unix_ms == 0).
     pub default_timeout_ms: u64,
+    /// Dedup cache configuration.
+    pub dedup: DedupConfig,
 }
 
 impl Default for IngressConfig {
     fn default() -> Self {
         Self {
             default_timeout_ms: 5000,
+            dedup: DedupConfig::default(),
         }
     }
 }
@@ -49,7 +50,7 @@ impl Default for IngressConfig {
 /// The control ingress pipeline.
 ///
 /// Subscribes to NATS control subjects and processes incoming request
-/// envelopes through authentication, dispatch, and response encoding.
+/// envelopes through authentication, dedup, dispatch, and response encoding.
 pub struct ControlIngress {
     /// NATS client for subscriptions and response publishing.
     client: async_nats::Client,
@@ -59,6 +60,8 @@ pub struct ControlIngress {
     dispatcher: Arc<dyn ControlDispatcher>,
     /// Pipeline config.
     config: IngressConfig,
+    /// Dedup cache (shared across requests in this ingress loop).
+    dedup_cache: Arc<Mutex<DedupCache>>,
 }
 
 impl ControlIngress {
@@ -69,11 +72,13 @@ impl ControlIngress {
         dispatcher: Arc<dyn ControlDispatcher>,
         config: IngressConfig,
     ) -> Self {
+        let dedup_cache = Arc::new(Mutex::new(DedupCache::new(config.dedup.clone())));
         Self {
             client,
             subject_builder,
             dispatcher,
             config,
+            dedup_cache,
         }
     }
 
@@ -116,219 +121,295 @@ impl ControlIngress {
     /// Process a single inbound NATS message through the ingress pipeline.
     async fn process_message(&self, msg: async_nats::Message) {
         let reply_subject = msg.reply.clone();
-        let response = process_raw_payload(
-            msg.payload.as_ref(),
-            self.dispatcher.clone(),
-            self.config.clone(),
-        )
-        .await;
 
-        if let Some(ref reply) = reply_subject {
-            send_response(&self.client, reply, &response).await;
-        } else {
-            warn!(
-                request_id = %response.request_id,
-                "NATS ingress: No reply subject; response dropped"
-            );
+        // Step 1: Decode envelope
+        let envelope = match ControlRequestEnvelope::decode(msg.payload.as_ref()) {
+            Ok(env) => env,
+            Err(e) => {
+                warn!(
+                    error = %e,
+                    subject = %msg.subject,
+                    "NATS ingress: Failed to decode ControlRequestEnvelope"
+                );
+
+                // Emit audit telemetry for decode failure
+                audit_event(
+                    "decode_failed",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    ResponseStatus::InvalidRequest,
+                );
+
+                // Try to send error response if we have a reply subject
+                if let Some(ref reply) = reply_subject {
+                    let response = make_error_response(
+                        "",
+                        "",
+                        ResponseStatus::InvalidRequest,
+                        "DECODE_FAILED",
+                        &format!("failed to decode ControlRequestEnvelope: {e}"),
+                    );
+                    send_response(&self.client, reply, &response).await;
+                }
+                return;
+            }
+        };
+
+        let request_id = envelope.request_id.clone();
+        let correlation_id = envelope.correlation_id.clone();
+        let grpc_service = envelope.grpc_service.clone();
+        let grpc_method = envelope.grpc_method.clone();
+
+        // Step 2: Authenticate
+        let auth_result = auth::check_authentication(&envelope);
+        match &auth_result {
+            AuthResult::Rejected { reason } => {
+                warn!(
+                    request_id = %request_id,
+                    service = %grpc_service,
+                    method = %grpc_method,
+                    "NATS ingress: Unauthenticated request rejected: {reason}"
+                );
+
+                // Emit audit telemetry for auth rejection
+                audit_event(
+                    "auth_rejected",
+                    &request_id,
+                    &correlation_id,
+                    &grpc_service,
+                    &grpc_method,
+                    "",
+                    ResponseStatus::Unauthenticated,
+                );
+
+                if let Some(ref reply) = reply_subject {
+                    let response = make_error_response(
+                        &request_id,
+                        &correlation_id,
+                        ResponseStatus::Unauthenticated,
+                        "UNAUTHENTICATED",
+                        reason,
+                    );
+                    send_response(&self.client, reply, &response).await;
+                }
+                return;
+            }
+            AuthResult::Accepted { .. } => {}
         }
-    }
-}
 
-/// Process a raw request payload through decode + auth + deadline + dispatch pipeline.
-///
-/// This function is intentionally public to enable ingress integration tests
-/// without requiring a live NATS subscriber loop.
-pub async fn process_raw_payload(
-    payload: &[u8],
-    dispatcher: Arc<dyn ControlDispatcher>,
-    config: IngressConfig,
-) -> ControlResponseEnvelope {
-    // EC-005: Reject oversized payloads before attempting decode
-    if payload.len() > MAX_CONTROL_PAYLOAD_BYTES {
-        warn!(
-            payload_bytes = payload.len(),
-            max_bytes = MAX_CONTROL_PAYLOAD_BYTES,
-            "NATS ingress: Request payload exceeds maximum size"
-        );
-        audit_event(
-            "payload_too_large",
-            "",
-            "",
-            "",
-            "",
-            "",
-            ResponseStatus::InvalidRequest,
-        );
-        return make_error_response(
-            "",
-            "",
-            ResponseStatus::InvalidRequest,
-            "PAYLOAD_TOO_LARGE",
-            &format!(
-                "request payload size {} exceeds maximum {} bytes",
-                payload.len(),
-                MAX_CONTROL_PAYLOAD_BYTES,
-            ),
-        );
-    }
+        let principal_id = auth_result.principal_id().unwrap().to_string();
 
-    let envelope = match ControlRequestEnvelope::decode(payload) {
-        Ok(env) => env,
-        Err(e) => {
-            warn!(error = %e, "NATS ingress: Failed to decode ControlRequestEnvelope");
-            audit_event(
-                "decode_failed",
-                "",
-                "",
-                "",
-                "",
-                "",
-                ResponseStatus::InvalidRequest,
-            );
-            return make_error_response(
-                "",
-                "",
-                ResponseStatus::InvalidRequest,
-                "DECODE_FAILED",
-                &format!("failed to decode ControlRequestEnvelope: {e}"),
-            );
+        // Step 3: Check dedup cache (after auth, before expensive dispatch)
+        if !request_id.is_empty() {
+            let mut dedup = self.dedup_cache.lock().await;
+            match dedup.check(&request_id) {
+                DedupLookup::InFlight => {
+                    // Duplicate of an in-flight request — suppress
+                    warn!(
+                        request_id = %request_id,
+                        "NATS ingress: Duplicate request (in-flight), suppressing"
+                    );
+
+                    audit_event(
+                        "duplicate_suppressed_inflight",
+                        &request_id,
+                        &correlation_id,
+                        &grpc_service,
+                        &grpc_method,
+                        &principal_id,
+                        ResponseStatus::Ok,
+                    );
+
+                    if let Some(ref reply) = reply_subject {
+                        let response = make_duplicate_response(
+                            &request_id,
+                            &correlation_id,
+                            ResponseStatus::Ok,
+                            "",
+                            "duplicate request suppressed (original still in-flight)",
+                            &[],
+                        );
+                        send_response(&self.client, reply, &response).await;
+                    }
+                    return;
+                }
+                DedupLookup::Terminal {
+                    status,
+                    response_snapshot,
+                } => {
+                    // Duplicate with a cached terminal result — replay
+                    info!(
+                        request_id = %request_id,
+                        "NATS ingress: Duplicate request (terminal), replaying cached response"
+                    );
+
+                    audit_event(
+                        "duplicate_suppressed_terminal",
+                        &request_id,
+                        &correlation_id,
+                        &grpc_service,
+                        &grpc_method,
+                        &principal_id,
+                        ResponseStatus::Ok,
+                    );
+
+                    if let Some(ref reply) = reply_subject {
+                        let (resp_status, error_code, error_message) = match &status {
+                            DedupTerminalStatus::Success => {
+                                (ResponseStatus::Ok, String::new(), String::new())
+                            }
+                            DedupTerminalStatus::Error {
+                                status,
+                                error_code,
+                                error_message,
+                            } => (*status, error_code.clone(), error_message.clone()),
+                        };
+                        let response = make_duplicate_response(
+                            &request_id,
+                            &correlation_id,
+                            resp_status,
+                            &error_code,
+                            &error_message,
+                            &response_snapshot,
+                        );
+                        send_response(&self.client, reply, &response).await;
+                    }
+                    return;
+                }
+                DedupLookup::New => {
+                    // New request — record as in-flight
+                    dedup.insert_inflight(&request_id);
+                }
+            }
         }
-    };
 
-    process_envelope(envelope, dispatcher, config).await
-}
-
-/// Process a decoded envelope through auth + deadline + dispatch pipeline.
-///
-/// This function is intentionally public to enable ingress integration tests
-/// without requiring a live NATS subscriber loop.
-pub async fn process_envelope(
-    envelope: ControlRequestEnvelope,
-    dispatcher: Arc<dyn ControlDispatcher>,
-    config: IngressConfig,
-) -> ControlResponseEnvelope {
-    let request_id = envelope.request_id.clone();
-    let correlation_id = envelope.correlation_id.clone();
-    let grpc_service = envelope.grpc_service.clone();
-    let grpc_method = envelope.grpc_method.clone();
-
-    // Step 2: Authenticate
-    let auth_result = auth::check_authentication(&envelope);
-    match &auth_result {
-        AuthResult::Rejected { reason } => {
+        // Step 4: Check deadline
+        if is_deadline_exceeded(envelope.deadline_unix_ms) {
             warn!(
                 request_id = %request_id,
-                service = %grpc_service,
-                method = %grpc_method,
-                "NATS ingress: Unauthenticated request rejected: {reason}"
+                deadline_unix_ms = envelope.deadline_unix_ms,
+                "NATS ingress: Request arrived past deadline"
             );
 
             audit_event(
-                "auth_rejected",
+                "deadline_exceeded",
                 &request_id,
                 &correlation_id,
                 &grpc_service,
                 &grpc_method,
-                "",
-                ResponseStatus::Unauthenticated,
+                &principal_id,
+                ResponseStatus::Timeout,
             );
 
-            return make_error_response(
-                &request_id,
-                &correlation_id,
-                ResponseStatus::Unauthenticated,
-                "UNAUTHENTICATED",
-                reason,
-            );
+            // Mark as terminal in dedup cache
+            if !request_id.is_empty() {
+                let mut dedup = self.dedup_cache.lock().await;
+                dedup.mark_terminal(
+                    &request_id,
+                    DedupTerminalStatus::Error {
+                        status: ResponseStatus::Timeout,
+                        error_code: "DEADLINE_EXCEEDED".into(),
+                        error_message: "request deadline exceeded before processing".into(),
+                    },
+                    vec![],
+                );
+            }
+
+            if let Some(ref reply) = reply_subject {
+                let response = make_error_response(
+                    &request_id,
+                    &correlation_id,
+                    ResponseStatus::Timeout,
+                    "DEADLINE_EXCEEDED",
+                    "request deadline exceeded before processing",
+                );
+                send_response(&self.client, reply, &response).await;
+            }
+            return;
         }
-        AuthResult::Accepted { .. } => {}
-    }
 
-    let principal_id = auth_result.principal_id().unwrap_or_default().to_string();
+        // Build effective timeout for dispatch
+        let timeout = effective_timeout(envelope.deadline_unix_ms, self.config.default_timeout_ms);
 
-    // Step 3: Check deadline
-    if is_deadline_exceeded(envelope.deadline_unix_ms) {
-        warn!(
-            request_id = %request_id,
-            deadline_unix_ms = envelope.deadline_unix_ms,
-            "NATS ingress: Request arrived past deadline"
-        );
+        // Step 5: Dispatch with timeout
+        let ctx = DispatchContext {
+            request_id: request_id.clone(),
+            correlation_id: correlation_id.clone(),
+            grpc_service: grpc_service.clone(),
+            grpc_method: grpc_method.clone(),
+            principal_id: principal_id.clone(),
+            deadline_unix_ms: envelope.deadline_unix_ms,
+            payload: envelope.payload.clone(),
+        };
 
+        let dispatch_result =
+            match tokio::time::timeout(timeout, self.dispatcher.dispatch(ctx.clone())).await {
+                Ok(result) => result,
+                Err(_elapsed) => {
+                    warn!(
+                        request_id = %request_id,
+                        service = %grpc_service,
+                        method = %grpc_method,
+                        "NATS ingress: Dispatch timed out"
+                    );
+
+                    audit_event(
+                        "dispatch_timeout",
+                        &request_id,
+                        &correlation_id,
+                        &grpc_service,
+                        &grpc_method,
+                        &principal_id,
+                        ResponseStatus::Timeout,
+                    );
+
+                    DispatchResult::timeout()
+                }
+            };
+
+        // Step 6: Record terminal result in dedup cache
+        let response = dispatch_result.into_response(&ctx);
+        if !request_id.is_empty() {
+            let terminal_status = if response.status() == ResponseStatus::Ok {
+                DedupTerminalStatus::Success
+            } else {
+                DedupTerminalStatus::Error {
+                    status: response.status(),
+                    error_code: response.error_code.clone(),
+                    error_message: response.error_message.clone(),
+                }
+            };
+            let mut dedup = self.dedup_cache.lock().await;
+            dedup.mark_terminal(&request_id, terminal_status, response.payload.clone());
+        }
+
+        // Step 7: Emit audit telemetry and send response
         audit_event(
-            "deadline_exceeded",
+            if response.status() == ResponseStatus::Ok {
+                "request_completed"
+            } else {
+                "request_failed"
+            },
             &request_id,
             &correlation_id,
             &grpc_service,
             &grpc_method,
             &principal_id,
-            ResponseStatus::Timeout,
+            response.status(),
         );
 
-        return make_error_response(
-            &request_id,
-            &correlation_id,
-            ResponseStatus::Timeout,
-            "DEADLINE_EXCEEDED",
-            "request deadline exceeded before processing",
-        );
-    }
-
-    // Build effective timeout for dispatch
-    let timeout = effective_timeout(envelope.deadline_unix_ms, config.default_timeout_ms);
-
-    // Step 4: Dispatch with timeout
-    let ctx = DispatchContext {
-        request_id: request_id.clone(),
-        correlation_id: correlation_id.clone(),
-        grpc_service: grpc_service.clone(),
-        grpc_method: grpc_method.clone(),
-        principal_id: principal_id.clone(),
-        deadline_unix_ms: envelope.deadline_unix_ms,
-        payload: envelope.payload.clone(),
-    };
-
-    let dispatch_result =
-        match tokio::time::timeout(timeout, dispatcher.dispatch(ctx.clone())).await {
-            Ok(result) => result,
-            Err(_elapsed) => {
-                warn!(
-                    request_id = %request_id,
-                    service = %grpc_service,
-                    method = %grpc_method,
-                    "NATS ingress: Dispatch timed out"
-                );
-
-                audit_event(
-                    "dispatch_timeout",
-                    &request_id,
-                    &correlation_id,
-                    &grpc_service,
-                    &grpc_method,
-                    &principal_id,
-                    ResponseStatus::Timeout,
-                );
-
-                DispatchResult::timeout()
-            }
-        };
-
-    let response = dispatch_result.into_response(&ctx);
-
-    audit_event(
-        if response.status() == ResponseStatus::Ok {
-            "request_completed"
+        if let Some(ref reply) = reply_subject {
+            send_response(&self.client, reply, &response).await;
         } else {
-            "request_failed"
-        },
-        &request_id,
-        &correlation_id,
-        &grpc_service,
-        &grpc_method,
-        &principal_id,
-        response.status(),
-    );
-
-    response
+            warn!(
+                request_id = %request_id,
+                "NATS ingress: No reply subject; response dropped"
+            );
+        }
+    }
 }
 
 /// Send an encoded response envelope to the given reply subject.
@@ -367,6 +448,27 @@ pub(crate) fn make_error_response(
         error_message: error_message.to_string(),
         payload: Vec::new(),
         duplicate_suppressed: false,
+        responded_at: Some(prost_types::Timestamp::from(std::time::SystemTime::now())),
+    }
+}
+
+/// Build a response envelope for a duplicate-suppressed request.
+pub(crate) fn make_duplicate_response(
+    request_id: &str,
+    correlation_id: &str,
+    status: ResponseStatus,
+    error_code: &str,
+    error_message: &str,
+    payload: &[u8],
+) -> ControlResponseEnvelope {
+    ControlResponseEnvelope {
+        request_id: request_id.to_string(),
+        correlation_id: correlation_id.to_string(),
+        status: status.into(),
+        error_code: error_code.to_string(),
+        error_message: error_message.to_string(),
+        payload: payload.to_vec(),
+        duplicate_suppressed: true,
         responded_at: Some(prost_types::Timestamp::from(std::time::SystemTime::now())),
     }
 }
@@ -484,6 +586,38 @@ mod tests {
         }
     }
 
+    // --- make_duplicate_response tests ---
+
+    #[test]
+    fn duplicate_response_has_flag_set() {
+        let resp = make_duplicate_response(
+            "req-dup",
+            "corr-dup",
+            ResponseStatus::Ok,
+            "",
+            "cached response",
+            b"cached-payload",
+        );
+        assert!(resp.duplicate_suppressed);
+        assert_eq!(resp.request_id, "req-dup");
+        assert_eq!(resp.payload, b"cached-payload");
+    }
+
+    #[test]
+    fn duplicate_response_error_preserves_info() {
+        let resp = make_duplicate_response(
+            "req-dup",
+            "corr-dup",
+            ResponseStatus::InternalError,
+            "HANDLER_FAILED",
+            "something broke",
+            &[],
+        );
+        assert!(resp.duplicate_suppressed);
+        assert_eq!(resp.status(), ResponseStatus::InternalError);
+        assert_eq!(resp.error_code, "HANDLER_FAILED");
+    }
+
     // --- IngressConfig tests ---
 
     #[test]
@@ -596,10 +730,23 @@ mod tests {
         assert!(!decoded.duplicate_suppressed);
     }
 
-    // --- MAX_CONTROL_PAYLOAD_BYTES constant ---
+    // --- Duplicate response roundtrip ---
 
     #[test]
-    fn max_payload_is_4_mib() {
-        assert_eq!(MAX_CONTROL_PAYLOAD_BYTES, 4 * 1024 * 1024);
+    fn duplicate_response_roundtrip() {
+        let resp = make_duplicate_response(
+            "req-dup-rt",
+            "corr-dup-rt",
+            ResponseStatus::Ok,
+            "",
+            "",
+            b"snapshot",
+        );
+        let encoded = resp.encode_to_vec();
+        let decoded = ControlResponseEnvelope::decode(encoded.as_slice()).unwrap();
+
+        assert_eq!(decoded.request_id, "req-dup-rt");
+        assert!(decoded.duplicate_suppressed);
+        assert_eq!(decoded.payload, b"snapshot");
     }
 }
