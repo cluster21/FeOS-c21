@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "planned"
 dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
 agent: "opencode"
 shell_pid: "2367964"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -229,3 +229,4 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-17T17:05:00Z – opencode – shell_pid=2090598 – lane=for_review – Ready for review: added ingress integration test coverage under feos/nats/tests (valid, malformed, unauthenticated, timeout) and refactored ingress with public process_raw_payload/process_envelope helpers used by loop. Commit 3eb53d4.
 - 2026-02-17T17:06:31Z – opencode – shell_pid=2090598 – lane=for_review – Updated completion notes section and aligned frontmatter dependencies to WP02/WP03 while keeping lane in for_review.
 - 2026-02-17T20:02:59Z – opencode – shell_pid=2367964 – lane=doing – Started review via workflow command
+- 2026-02-17T20:04:28Z – opencode – shell_pid=2367964 – lane=planned – Moved to planned
