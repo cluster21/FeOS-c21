@@ -1,7 +1,7 @@
 ---
 work_package_id: WP01
 title: Baseline Alignment and NATS Scaffold
-lane: "doing"
+lane: "done"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,8 +10,8 @@ subtasks: [T001, T002, T003, T004, T005, T006]
 assignee: ""
 agent: "codex-r4"
 shell_pid: "1920431"
-review_status: ""
-reviewed_by: ""
+review_status: "approved"
+reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
   event: created
@@ -215,3 +215,4 @@ _To be filled by implementing agent._
 - 2026-02-17T14:40:27Z – codex-r3 – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-17T14:41:50Z – codex-r3 – shell_pid=1920431 – lane=for_review – Moved to for_review
 - 2026-02-17T15:00:43Z – codex-r4 – shell_pid=1920431 – lane=doing – Started review via workflow command
+- 2026-02-17T15:04:08Z – codex-r4 – shell_pid=1920431 – lane=done – Review passed: baseline alignment verified; NATS scaffold, feature gating, and WP01 build matrix checks succeeded
