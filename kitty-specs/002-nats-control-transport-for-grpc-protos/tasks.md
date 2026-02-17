@@ -36,6 +36,7 @@
 - [ ] T006: Run baseline build checks with and without `nats` feature.
 
 **Dependencies**: None
+Depends on: None
 **Parallel opportunities**: None (foundation)
 **Risks**: Baseline mismatch against 001 can invalidate downstream work.
 
@@ -53,6 +54,7 @@
 - [ ] T012: Add serialization roundtrip tests for transport envelope messages.
 
 **Dependencies**: WP01
+Depends on: WP01
 **Parallel opportunities**: T011 can run in parallel with T009/T010 once proto fields are stable.
 **Risks**: Contract drift between spec contracts and generated modules.
 
@@ -70,6 +72,7 @@
 - [ ] T018: Add unit tests for config validation, auth mode validation, and subject determinism.
 
 **Dependencies**: WP01, WP02
+Depends on: WP01, WP02
 **Parallel opportunities**: T014 and T018 can proceed in parallel after initial config schema is settled.
 **Risks**: Misconfigured subjects break interoperability and future compatibility.
 
@@ -91,6 +94,7 @@
 - [ ] T024: Add integration tests for valid flow, invalid envelope, unauthenticated request, and timeout paths.
 
 **Dependencies**: WP02, WP03
+Depends on: WP02, WP03
 **Parallel opportunities**: T023 can be developed alongside T022 once envelope model stabilizes.
 **Risks**: Admission bugs can expose control plane or block legitimate requests.
 
@@ -109,6 +113,7 @@
 - [ ] T031: Add parity tests comparing representative NATS vs gRPC unary outcomes per service.
 
 **Dependencies**: WP04
+Depends on: WP04
 **Parallel opportunities**: T025–T029 can be split per service in parallel once shared dispatch interfaces exist.
 **Risks**: Partial method coverage violates SC-001 and creates runtime surprises.
 
@@ -131,6 +136,7 @@
 - [ ] T038: Add reliability integration tests for duplicate retries, outage buffering, replay recovery, and overflow handling.
 
 **Dependencies**: WP04
+Depends on: WP04
 **Parallel opportunities**: T035/T036 can run in parallel with T032/T033 after shared payload persistence interfaces are defined.
 **Risks**: Data loss or duplicate side effects under outage/retry conditions.
 
@@ -148,6 +154,7 @@
 - [ ] T044: Validate disabled-feature mode produces zero NATS telemetry publish attempts.
 
 **Dependencies**: WP03, WP06
+Depends on: WP03, WP06
 **Parallel opportunities**: T039 and T040 can proceed in parallel after shared subject/config interfaces are stable.
 **Risks**: Telemetry payload drift and missing correlation fields reduce observability value.
 
@@ -169,6 +176,7 @@
 - [ ] T050: Prepare acceptance notes/checklist inputs for `/spec-kitty.accept`.
 
 **Dependencies**: WP05, WP06, WP07
+Depends on: WP05, WP06, WP07
 **Parallel opportunities**: T049 can be executed in parallel with T047/T048 once behavior is stable.
 **Risks**: Integration glue defects can negate otherwise-correct subsystem implementations.
 
