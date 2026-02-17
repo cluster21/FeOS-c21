@@ -42,6 +42,10 @@ pub struct IngressConfig {
     pub default_timeout_ms: u64,
     /// Dedup cache configuration.
     pub dedup: DedupConfig,
+    /// Maximum raw message payload size in bytes before decode.
+    /// Messages exceeding this limit are rejected with `PAYLOAD_TOO_LARGE`.
+    /// Default: [`crate::MAX_CONTROL_PAYLOAD_BYTES`] (4 MiB).
+    pub max_payload_bytes: usize,
 }
 
 impl Default for IngressConfig {
@@ -49,6 +53,7 @@ impl Default for IngressConfig {
         Self {
             default_timeout_ms: 5000,
             dedup: DedupConfig::default(),
+            max_payload_bytes: crate::MAX_CONTROL_PAYLOAD_BYTES,
         }
     }
 }
@@ -100,7 +105,7 @@ impl ControlIngress {
             "NATS ingress: Subscribing to control subjects"
         );
 
-        let mut subscriber = match self.client.subscribe(subject.clone()).await {
+        let mut subscriber: async_nats::Subscriber = match self.client.subscribe(subject.clone()).await {
             Ok(sub) => sub,
             Err(e) => {
                 error!(
@@ -126,7 +131,45 @@ impl ControlIngress {
 
     /// Process a single inbound NATS message through the ingress pipeline.
     async fn process_message(&self, msg: async_nats::Message) {
-        let reply_subject = msg.reply.clone();
+        let reply_subject: Option<String> = msg.reply.as_ref().map(|s: &async_nats::Subject| s.to_string());
+
+        // Step 0: Payload size guardrail (T046)
+        // Reject oversized messages before attempting decode to prevent
+        // memory exhaustion from malformed or malicious payloads.
+        if msg.payload.len() > self.config.max_payload_bytes {
+            warn!(
+                payload_size = msg.payload.len(),
+                max_size = self.config.max_payload_bytes,
+                subject = %msg.subject,
+                "NATS ingress: Payload exceeds maximum size limit"
+            );
+
+            audit_event(
+                "payload_too_large",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ResponseStatus::InvalidRequest,
+            );
+
+            if let Some(ref reply) = reply_subject {
+                let response = make_error_response(
+                    "",
+                    "",
+                    ResponseStatus::InvalidRequest,
+                    "PAYLOAD_TOO_LARGE",
+                    &format!(
+                        "message payload ({} bytes) exceeds maximum allowed size ({} bytes)",
+                        msg.payload.len(),
+                        self.config.max_payload_bytes
+                    ),
+                );
+                send_response(&self.client, reply, &response).await;
+            }
+            return;
+        }
 
         // Step 1: Decode envelope
         let envelope = match ControlRequestEnvelope::decode(msg.payload.as_ref()) {
@@ -893,6 +936,24 @@ mod tests {
             "",
             ResponseStatus::Unauthenticated,
         );
+    }
+
+    // --- Payload size guardrail tests (T046) ---
+
+    #[test]
+    fn ingress_config_max_payload_default() {
+        let config = IngressConfig::default();
+        assert_eq!(config.max_payload_bytes, crate::MAX_CONTROL_PAYLOAD_BYTES);
+        assert_eq!(config.max_payload_bytes, 4 * 1024 * 1024);
+    }
+
+    #[test]
+    fn ingress_config_custom_max_payload() {
+        let config = IngressConfig {
+            max_payload_bytes: 1024,
+            ..Default::default()
+        };
+        assert_eq!(config.max_payload_bytes, 1024);
     }
 
     // --- Serialization roundtrip for error responses ---

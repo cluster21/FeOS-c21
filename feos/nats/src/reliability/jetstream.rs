@@ -104,11 +104,11 @@ impl JetStreamManager {
         let state_tx = Arc::new(state_tx);
 
         // Build connection options with auth and event monitoring
-        let connect_opts = build_connect_options(&config.auth).await?;
+        let connect_opts: async_nats::ConnectOptions = build_connect_options(&config.auth).await?;
 
         // Wire up event callback for connection state monitoring
         let state_tx_cb = state_tx.clone();
-        let connect_opts = connect_opts.event_callback(move |event| {
+        let connect_opts: async_nats::ConnectOptions = connect_opts.event_callback(move |event| {
             let state_tx = state_tx_cb.clone();
             async move {
                 match event {
@@ -146,7 +146,7 @@ impl JetStreamManager {
         let client = connect_opts
             .connect(config.servers.join(","))
             .await
-            .map_err(|e| JetStreamError::ConnectionFailed(e.to_string()))?;
+            .map_err(|e: async_nats::ConnectError| JetStreamError::ConnectionFailed(e.to_string()))?;
 
         info!("NATS: Connected successfully");
         let _ = state_tx.send(ConnectionState::Connected);
@@ -302,24 +302,24 @@ impl ReliablePublisher {
         payload: Vec<u8>,
         nats_msg_id: Option<String>,
     ) -> Result<(), PublishError> {
-        let ack = if let Some(ref msg_id) = nats_msg_id {
+        let ack: async_nats::jetstream::context::PublishAckFuture = if let Some(ref msg_id) = nats_msg_id {
             let publish = async_nats::jetstream::context::Publish::build()
                 .payload(payload.into())
                 .message_id(msg_id.as_str());
             self.jetstream
                 .send_publish(subject.to_string(), publish)
                 .await
-                .map_err(|e| PublishError::JetStreamFailed(e.to_string()))?
+                .map_err(|e: async_nats::jetstream::context::PublishError| PublishError::JetStreamFailed(e.to_string()))?
         } else {
             self.jetstream
                 .publish(subject.to_string(), payload.into())
                 .await
-                .map_err(|e| PublishError::JetStreamFailed(e.to_string()))?
+                .map_err(|e: async_nats::jetstream::context::PublishError| PublishError::JetStreamFailed(e.to_string()))?
         };
 
         // Wait for ack
         ack.await
-            .map_err(|e| PublishError::JetStreamFailed(format!("ack failed: {e}")))?;
+            .map_err(|e: async_nats::jetstream::context::PublishError| PublishError::JetStreamFailed(format!("ack failed: {e}")))?;
 
         let mut counters = self.counters.lock().await;
         counters.jetstream_publishes += 1;
@@ -451,12 +451,13 @@ async fn build_jwt_options(
     info!("NATS: Using JWT/credentials file authentication");
 
     let path = auth.credentials_ref.clone();
-    async_nats::ConnectOptions::with_credentials_file(&path)
+    let opts: async_nats::ConnectOptions = async_nats::ConnectOptions::with_credentials_file(&path)
         .await
-        .map_err(|e| JetStreamError::AuthSetupFailed {
+        .map_err(|e: std::io::Error| JetStreamError::AuthSetupFailed {
             mode: "jwt".into(),
             reason: format!("failed to load credentials file: {e}"),
-        })
+        })?;
+    Ok(opts)
 }
 
 /// Read a credentials file with basic sanity checking.
@@ -487,8 +488,6 @@ async fn provision_stream(
     jetstream: &async_nats::jetstream::Context,
     config: &NatsTransportConfig,
 ) -> Result<(), JetStreamError> {
-    use async_nats::jetstream::stream;
-
     let subjects = vec![
         format!("{}.*.control.>", config.subject_prefix),
         format!("{}.*.telemetry.>", config.subject_prefix),
@@ -500,12 +499,12 @@ async fn provision_stream(
         "NATS: Provisioning JetStream stream"
     );
 
-    let stream_config = stream::Config {
+    let stream_config = async_nats::jetstream::stream::Config {
         name: config.jetstream_stream.clone(),
         subjects,
-        retention: stream::RetentionPolicy::Interest,
+        retention: async_nats::jetstream::stream::RetentionPolicy::Interest,
         max_age: Duration::from_secs(config.dedup_window_seconds * 2),
-        storage: stream::StorageType::File,
+        storage: async_nats::jetstream::stream::StorageType::File,
         duplicate_window: Duration::from_secs(config.dedup_window_seconds),
         ..Default::default()
     };
@@ -513,7 +512,7 @@ async fn provision_stream(
     jetstream
         .get_or_create_stream(stream_config)
         .await
-        .map_err(|e| JetStreamError::StreamProvisionFailed {
+        .map_err(|e: async_nats::jetstream::context::CreateStreamError| JetStreamError::StreamProvisionFailed {
             stream: config.jetstream_stream.clone(),
             reason: e.to_string(),
         })?;

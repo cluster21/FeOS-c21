@@ -50,22 +50,43 @@ use telemetry::logs::LogPublisher;
 use telemetry::metrics::MetricPublisher;
 use tracing::{error, info, warn};
 
+/// Maximum payload size (bytes) accepted in a control request envelope.
+///
+/// Payloads exceeding this limit are rejected at the ingress layer with an
+/// explicit `PAYLOAD_TOO_LARGE` error before dispatch. This prevents
+/// oversized messages from consuming excessive memory during decode.
+///
+/// Default: 4 MiB (4_194_304 bytes). This aligns with typical NATS
+/// max_payload defaults and is well above the largest unary proto messages.
+pub const MAX_CONTROL_PAYLOAD_BYTES: usize = 4 * 1024 * 1024;
+
 /// The initialized NATS transport adapter.
 ///
 /// Holds all runtime state needed for the NATS transport: connection manager,
 /// subject builder, config, the background ingress task handle, and the
 /// reliability layer (reliable publisher + replay worker).
+///
+/// ## Lifecycle
+///
+/// 1. [`NatsAdapter::try_init`] — connect and prepare reliability layer
+/// 2. [`NatsAdapter::start_ingress`] — subscribe to control subjects
+/// 3. [`NatsAdapter::start_replay_watcher`] — monitor connectivity for spool replay
+/// 4. [`NatsAdapter::shutdown`] — graceful teardown (abort tasks, flush)
 pub struct NatsAdapter {
     /// The JetStream connection manager.
     manager: JetStreamManager,
     /// Subject builder derived from config.
     subject_builder: SubjectBuilder,
     /// Handle to the background ingress task (if running).
-    _ingress_handle: Option<tokio::task::JoinHandle<()>>,
+    ingress_handle: Option<tokio::task::JoinHandle<()>>,
     /// Handle to the background replay watcher task.
-    _replay_handle: Option<tokio::task::JoinHandle<()>>,
+    replay_handle: Option<tokio::task::JoinHandle<()>>,
     /// Reliable publisher (routes to JetStream or spool).
     reliable_publisher: Option<Arc<ReliablePublisher>>,
+    /// Log publisher (if reliable publisher is available).
+    log_publisher: Option<LogPublisher>,
+    /// Metric publisher (if reliable publisher is available).
+    metric_publisher: Option<MetricPublisher>,
 }
 
 impl NatsAdapter {
@@ -114,16 +135,28 @@ impl NatsAdapter {
                     }
                 };
 
+                // Pre-create telemetry publishers
+                let log_pub = reliable_publisher.as_ref().map(|rp| {
+                    LogPublisher::new(subject_builder.clone(), Arc::clone(rp))
+                });
+                let metric_pub = reliable_publisher.as_ref().map(|rp| {
+                    MetricPublisher::new(subject_builder.clone(), Arc::clone(rp))
+                });
+
                 info!(
                     node_id = %subject_builder.node_id(),
+                    log_publisher = log_pub.is_some(),
+                    metric_publisher = metric_pub.is_some(),
                     "NATS: Transport adapter initialized successfully"
                 );
                 Some(Self {
                     manager,
                     subject_builder,
-                    _ingress_handle: None,
-                    _replay_handle: None,
+                    ingress_handle: None,
+                    replay_handle: None,
                     reliable_publisher,
+                    log_publisher: log_pub,
+                    metric_publisher: metric_pub,
                 })
             }
             Err(e) => {
@@ -156,6 +189,7 @@ impl NatsAdapter {
                     ttl: Duration::from_secs(dedup_window_secs),
                     ..DedupConfig::default()
                 },
+                ..IngressConfig::default()
             },
         );
 
@@ -164,7 +198,7 @@ impl NatsAdapter {
         });
 
         info!("NATS: Control ingress pipeline started");
-        self._ingress_handle = Some(handle);
+        self.ingress_handle = Some(handle);
     }
 
     /// Start the control ingress pipeline with an empty registry dispatcher.
@@ -241,7 +275,7 @@ impl NatsAdapter {
         });
 
         info!("NATS: Replay watcher started");
-        self._replay_handle = Some(handle);
+        self.replay_handle = Some(handle);
     }
 
     /// Get the JetStream manager.
@@ -269,26 +303,65 @@ impl NatsAdapter {
         self.reliable_publisher.as_ref()
     }
 
-    /// Create a log publisher for this adapter.
+    /// Get the log publisher (if initialized).
     ///
-    /// Returns `None` if the reliable publisher is not initialized.
-    /// The returned publisher routes log events through the reliability
-    /// layer (JetStream when connected, spool when disconnected).
-    pub fn log_publisher(&self) -> Option<LogPublisher> {
-        self.reliable_publisher.as_ref().map(|rp| {
-            LogPublisher::new(self.subject_builder.clone(), Arc::clone(rp))
-        })
+    /// Returns `None` if the reliable publisher was not initialized
+    /// (e.g. due to spool creation failure).
+    pub fn log_publisher(&self) -> Option<&LogPublisher> {
+        self.log_publisher.as_ref()
     }
 
-    /// Create a metric publisher for this adapter.
+    /// Get the metric publisher (if initialized).
     ///
-    /// Returns `None` if the reliable publisher is not initialized.
-    /// The returned publisher routes metric events through the reliability
-    /// layer (JetStream when connected, spool when disconnected).
-    pub fn metric_publisher(&self) -> Option<MetricPublisher> {
-        self.reliable_publisher.as_ref().map(|rp| {
-            MetricPublisher::new(self.subject_builder.clone(), Arc::clone(rp))
-        })
+    /// Returns `None` if the reliable publisher was not initialized.
+    pub fn metric_publisher(&self) -> Option<&MetricPublisher> {
+        self.metric_publisher.as_ref()
+    }
+
+    /// Gracefully shut down the NATS adapter.
+    ///
+    /// Aborts background tasks (ingress loop, replay watcher) and logs
+    /// shutdown completion. This should be called during FeOS runtime
+    /// teardown to ensure no orphaned tasks or dangling async loops remain.
+    ///
+    /// Outstanding spool records are preserved on disk for replay on
+    /// next startup — no data is lost during shutdown.
+    pub async fn shutdown(mut self) {
+        info!("NATS: Shutting down transport adapter");
+
+        // Abort the ingress task
+        if let Some(handle) = self.ingress_handle.take() {
+            handle.abort();
+            match handle.await {
+                Ok(()) => info!("NATS: Ingress task completed normally"),
+                Err(e) if e.is_cancelled() => {
+                    info!("NATS: Ingress task cancelled during shutdown")
+                }
+                Err(e) => warn!("NATS: Ingress task exited with error: {e}"),
+            }
+        }
+
+        // Abort the replay watcher task
+        if let Some(handle) = self.replay_handle.take() {
+            handle.abort();
+            match handle.await {
+                Ok(()) => info!("NATS: Replay watcher completed normally"),
+                Err(e) if e.is_cancelled() => {
+                    info!("NATS: Replay watcher cancelled during shutdown")
+                }
+                Err(e) => warn!("NATS: Replay watcher exited with error: {e}"),
+            }
+        }
+
+        // Drop publishers to stop any pending publish attempts
+        drop(self.log_publisher.take());
+        drop(self.metric_publisher.take());
+        drop(self.reliable_publisher.take());
+
+        info!(
+            node_id = %self.subject_builder.node_id(),
+            "NATS: Transport adapter shutdown complete"
+        );
     }
 }
 
@@ -303,23 +376,23 @@ impl ReplayPublisher for JetStreamReplayPublisher {
         record: &'a reliability::spool::SpoolRecord,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
-            let ack = if let Some(ref msg_id) = record.nats_msg_id {
+            let ack: async_nats::jetstream::context::PublishAckFuture = if let Some(ref msg_id) = record.nats_msg_id {
                 let publish = async_nats::jetstream::context::Publish::build()
                     .payload(record.payload.clone().into())
                     .message_id(msg_id.as_str());
                 self.jetstream
                     .send_publish(record.subject.clone(), publish)
                     .await
-                    .map_err(|e| format!("JetStream publish failed: {e}"))?
+                    .map_err(|e: async_nats::jetstream::context::PublishError| format!("JetStream publish failed: {e}"))?
             } else {
                 self.jetstream
                     .publish(record.subject.clone(), record.payload.clone().into())
                     .await
-                    .map_err(|e| format!("JetStream publish failed: {e}"))?
+                    .map_err(|e: async_nats::jetstream::context::PublishError| format!("JetStream publish failed: {e}"))?
             };
 
             ack.await
-                .map_err(|e| format!("JetStream ack failed: {e}"))?;
+                .map_err(|e: async_nats::jetstream::context::PublishError| format!("JetStream ack failed: {e}"))?;
 
             Ok(())
         })

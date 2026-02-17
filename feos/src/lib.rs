@@ -71,9 +71,9 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
     let (task_service, _task_cmd_tx) = initialize_task_service().await?;
 
     // NATS transport: no-op when feature disabled or config disabled.
-    // When enabled, connects to NATS, provisions JetStream streams, and
-    // starts the control ingress pipeline to receive requests over NATS.
-    // Connection failures are logged but do not block gRPC startup.
+    // When enabled, connects to NATS, provisions JetStream streams, starts
+    // the control ingress pipeline, replay watcher, and telemetry publishers.
+    // Connection failures are logged but do not block gRPC startup (EC-001).
     #[cfg(feature = "nats")]
     let _nats_adapter = {
         let nats_config = feos_nats::config::NatsTransportConfig::default();
@@ -91,7 +91,19 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
 
                 // Start the control ingress pipeline with the fully populated dispatcher.
                 adapter.start_ingress(std::sync::Arc::new(dispatcher));
-                info!("Main: NATS transport adapter initialized with full unary dispatch coverage.");
+
+                // Start replay watcher for offline spool recovery (WP06/WP08).
+                adapter.start_replay_watcher();
+
+                // Log telemetry publisher readiness (WP07/WP08).
+                if adapter.log_publisher().is_some() {
+                    info!("Main: NATS log publisher ready");
+                }
+                if adapter.metric_publisher().is_some() {
+                    info!("Main: NATS metric publisher ready");
+                }
+
+                info!("Main: NATS transport adapter fully initialized (control, telemetry, replay).");
                 Some(adapter)
             }
             None => {
