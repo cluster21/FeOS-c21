@@ -1,15 +1,15 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T013, T014, T015, T016, T017, T018]
 assignee: ''
-agent: "codex-r6"
-shell_pid: "1920431"
+agent: "claude-opus"
+shell_pid: "624585"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -204,3 +204,4 @@ _To be filled by implementing agent._
 - 2026-02-17T15:14:20Z – codex-r6 – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-17T15:14:58Z – codex-r6 – shell_pid=1920431 – lane=for_review – Implemented: T013-T018 complete, 58 tests, config/subjects/jetstream
 - 2026-02-17T15:16:16Z – codex-r6 – shell_pid=1920431 – lane=planned – Moved to planned
+- 2026-02-17T15:27:58Z – claude-opus – shell_pid=624585 – lane=doing – Started implementation via workflow command
