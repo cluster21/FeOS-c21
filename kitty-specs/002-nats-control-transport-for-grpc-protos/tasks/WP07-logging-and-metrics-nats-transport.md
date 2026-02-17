@@ -1,15 +1,15 @@
 ---
 work_package_id: WP07
 title: Logging and Metrics NATS Transport
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T039, T040, T041, T042, T043, T044]
 assignee: ''
-agent: "codex-r9"
-shell_pid: "1920431"
+agent: "opencode"
+shell_pid: "2385292"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -204,3 +204,4 @@ _To be filled by implementing agent._
 - 2026-02-17T15:27:49Z – codex-r9 – shell_pid=1920431 – lane=doing – Started review via workflow command
 - 2026-02-17T15:29:43Z – codex-r9 – shell_pid=1920431 – lane=planned – Moved to planned
 - 2026-02-17T15:36:55Z – codex-r9 – shell_pid=1920431 – lane=for_review – Implemented: T039-T044, logging and metrics NATS transport
+- 2026-02-17T20:07:48Z – opencode – shell_pid=2385292 – lane=doing – Started review via workflow command
