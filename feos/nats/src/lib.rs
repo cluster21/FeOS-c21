@@ -18,6 +18,17 @@
 //!   persisted to a local spool file with bounded size (default 64 MiB).
 //! - **Replay worker**: on reconnect, spooled records are replayed to JetStream
 //!   with exponential backoff and checkpoint-based resumption.
+//!
+//! ## Telemetry transport (WP07)
+//!
+//! - **Log publisher**: publishes structured log events to
+//!   `feos.<node_id>.telemetry.logs` as `LogTransportEvent` protobuf.
+//! - **Metric publisher**: publishes metric samples to
+//!   `feos.<node_id>.telemetry.metrics` as `MetricTransportEvent` protobuf.
+//! - **Correlation**: log/metric events automatically include `correlation_id`
+//!   when emitted during control request processing.
+//! - **Reliability fallback**: telemetry publish uses the same spool/replay
+//!   pipeline as control events for outage resilience.
 
 pub mod config;
 pub mod control;
@@ -35,6 +46,8 @@ use reliability::spool::SpoolConfig;
 use std::sync::Arc;
 use std::time::Duration;
 use subjects::SubjectBuilder;
+use telemetry::logs::LogPublisher;
+use telemetry::metrics::MetricPublisher;
 use tracing::{error, info, warn};
 
 /// The initialized NATS transport adapter.
@@ -254,6 +267,28 @@ impl NatsAdapter {
     /// Get the reliable publisher (if initialized).
     pub fn reliable_publisher(&self) -> Option<&Arc<ReliablePublisher>> {
         self.reliable_publisher.as_ref()
+    }
+
+    /// Create a log publisher for this adapter.
+    ///
+    /// Returns `None` if the reliable publisher is not initialized.
+    /// The returned publisher routes log events through the reliability
+    /// layer (JetStream when connected, spool when disconnected).
+    pub fn log_publisher(&self) -> Option<LogPublisher> {
+        self.reliable_publisher.as_ref().map(|rp| {
+            LogPublisher::new(self.subject_builder.clone(), Arc::clone(rp))
+        })
+    }
+
+    /// Create a metric publisher for this adapter.
+    ///
+    /// Returns `None` if the reliable publisher is not initialized.
+    /// The returned publisher routes metric events through the reliability
+    /// layer (JetStream when connected, spool when disconnected).
+    pub fn metric_publisher(&self) -> Option<MetricPublisher> {
+        self.reliable_publisher.as_ref().map(|rp| {
+            MetricPublisher::new(self.subject_builder.clone(), Arc::clone(rp))
+        })
     }
 }
 
