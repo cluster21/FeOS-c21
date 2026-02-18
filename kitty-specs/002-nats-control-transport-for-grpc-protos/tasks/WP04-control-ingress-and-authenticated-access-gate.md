@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "done"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -243,6 +243,7 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T15:12:16Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T15:13:44Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP04 onto latest main with conflict resolution that preserves existing WP05/WP06 integration, isolated branch to WP04 ingress/auth payload-guardrail changes only. Validation passed with flake protoc: cargo test -p feos-nats (118 unit + 11 integration) and cargo test -p feos-nats --test ingress_pipeline_integration (11 passed). Dependency metadata synchronization executed via finalize-tasks.
 - 2026-02-18T15:27:09Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T15:28:22Z – OpenCode – shell_pid=20114 – lane=done – Review passed: rebased WP04 onto main and ff-only merge succeeded (125f3e9). ingress/authenticated gate + payload guardrail validated by ingress integration tests. dependency_check/dependent_check based on frontmatter currently show no declared links; verify_instruction noted declaration drift remains.
 
 ## Review Feedback
 
