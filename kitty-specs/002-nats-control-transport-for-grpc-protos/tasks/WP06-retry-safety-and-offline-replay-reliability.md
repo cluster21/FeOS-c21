@@ -1,15 +1,15 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
-agent: "opencode"
-shell_pid: "2381818"
+agent: "claude-code"
+shell_pid: "19355"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -247,6 +247,7 @@ Total: 171 tests, 0 failures
 - 2026-02-17T15:14:45Z – codex-r2 – shell_pid=1920431 – lane=for_review – Already implemented: commit 5c1150c in worktree. T032-T038 complete with 171 tests passing.
 - 2026-02-17T20:06:42Z – opencode – shell_pid=2381818 – lane=doing – Started review via workflow command
 - 2026-02-17T20:07:42Z – opencode – shell_pid=2381818 – lane=planned – Moved to planned
+- 2026-02-18T13:29:29Z – claude-code – shell_pid=19355 – lane=doing – Started implementation via workflow command
 
 ## Review Feedback
 
