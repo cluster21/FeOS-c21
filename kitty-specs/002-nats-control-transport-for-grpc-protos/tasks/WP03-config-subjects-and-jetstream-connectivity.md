@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -224,6 +224,7 @@ _To be filled by implementing agent._
 - 2026-02-18T12:47:35Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T12:49:16Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T12:51:53Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased/cleaned WP03 history to remove unrelated telemetry commits, retained only NATS foundation changes; committed as ec22a73 + 1f66878. Validation: prior feos-nats tests passed before rewrite; current run blocked by missing protoc in environment.
+- 2026-02-18T12:52:27Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 
 ## Review Feedback
 
