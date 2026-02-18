@@ -1,15 +1,15 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "for_review"
+lane: "doing"
 dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
-agent: "claude"
-shell_pid: "19355"
+agent: "OpenCode"
+shell_pid: "20114"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -232,3 +232,4 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-17T20:04:28Z – opencode – shell_pid=2367964 – lane=planned – Moved to planned
 - 2026-02-18T11:25:29Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T11:32:11Z – claude – shell_pid=19355 – lane=for_review – Ready for review: T019-T024 complete. Added 4 MiB payload guardrail (EC-005), extended integration tests (11 total), rustfmt applied. 104 tests pass (93 unit + 11 integration). Commit 45d2d58.
+- 2026-02-18T12:32:46Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
