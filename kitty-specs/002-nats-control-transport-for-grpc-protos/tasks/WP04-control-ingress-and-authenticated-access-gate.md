@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "planned"
 dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -233,3 +233,19 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T11:25:29Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T11:32:11Z – claude – shell_pid=19355 – lane=for_review – Ready for review: T019-T024 complete. Added 4 MiB payload guardrail (EC-005), extended integration tests (11 total), rustfmt applied. 104 tests pass (93 unit + 11 integration). Commit 45d2d58.
 - 2026-02-18T12:32:46Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T12:34:19Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
+
+## Review Feedback
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (dependency gate not met)**: WP04 declares dependencies on `WP02` and `WP03`, but dependency verification against `main` fails for both dependency branch heads (`002-nats-control-transport-for-grpc-protos-WP02` @ `1dfa40e`, `002-nats-control-transport-for-grpc-protos-WP03` @ `8a3db11` are not ancestors of `main`).
+**How to fix**: Merge/land the required dependency work packages into `main` first, then re-run WP04 review so this package is evaluated on top of merged prerequisites.
+
+**Issue 2 (dependency declaration drift check)**: No downstream work package currently declares `WP04` as a dependency, despite WP05/WP06/WP07 scope descriptions relying on WP04 ingress/auth/dispatch outcomes.
+**How to fix**: Update dependent task frontmatter `dependencies` to reflect actual coupling (at minimum for any WP that requires ingress admission/status/audit behavior from WP04), then proceed with stacked reviews.
+
+Implementation note: code-level review and tests are otherwise healthy (`cargo test -p feos-nats` and `cargo test -p feos-nats --test ingress_pipeline_integration` both pass in the WP04 worktree).
+
