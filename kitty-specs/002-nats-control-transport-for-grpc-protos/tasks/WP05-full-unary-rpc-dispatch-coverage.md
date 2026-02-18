@@ -1,7 +1,7 @@
 ---
 work_package_id: WP05
 title: Full Unary RPC Dispatch Coverage
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T025, T026, T027, T028, T029, T030, T031]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -216,6 +216,7 @@ _To be filled by implementing agent._
 - 2026-02-18T13:12:41Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T13:13:29Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T13:14:30Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
+- 2026-02-18T13:18:54Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP05 onto latest main, removed unrelated telemetry/status history, and retained WP05 unary dispatch coverage commit. Validation passed with PROTOC from root flake output: cargo test -p feos-nats (118 unit + 11 integration).
 
 ## Review Feedback
 
@@ -241,4 +242,6 @@ Dependency checks:
 Rebase warning for dependents: none required at this time (no declared dependents on WP05 in frontmatter).
 
 Validation note: WP05 functional tests in this worktree are healthy (`cargo test -p feos-nats` passed: 117 passed, 0 failed).
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T13:18:54Z -->
 
