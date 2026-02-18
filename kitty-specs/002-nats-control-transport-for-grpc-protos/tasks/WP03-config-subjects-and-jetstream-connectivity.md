@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T013, T014, T015, T016, T017, T018]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -225,6 +225,7 @@ _To be filled by implementing agent._
 - 2026-02-18T12:49:16Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T12:51:53Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased/cleaned WP03 history to remove unrelated telemetry commits, retained only NATS foundation changes; committed as ec22a73 + 1f66878. Validation: prior feos-nats tests passed before rewrite; current run blocked by missing protoc in environment.
 - 2026-02-18T12:52:27Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T12:53:12Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -269,4 +270,26 @@ Rebase warning for dependent agents (required): WP04 depends on WP03 and is curr
 Validation note: WP03 functional checks look good (`cargo test -p feos-nats` passes with 58/58), and dependency declaration coupling is directionally correct (`WP04` declares dependency on `WP03`).
 
 - [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T12:51:53Z -->
+
+---
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (cannot land with required merge policy)**: Approval requires `git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP03`, but this currently fails with `fatal: Not possible to fast-forward, aborting.`
+**How to fix**: Rebase WP03 onto latest `main` and resubmit so the required fast-forward merge succeeds.
+
+Suggested command:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP03 && git fetch origin && git rebase origin/main`
+
+Dependent warning (required): WP04 depends on WP03 and is currently in `doing`. If WP03 is rewritten, WP04 must rebase:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP04 && git rebase 002-nats-control-transport-for-grpc-protos-WP03`
+
+Dependency checks:
+- `dependency_check`: WP03 declares no dependencies (`dependencies: []`).
+- `dependent_check`: WP04 declares `dependencies: ["WP02", "WP03"]` and lane is `doing`.
+- `verify_instruction`: Dependency declarations match coupling direction; WP04 ingress/auth implementation depends on WP03 NATS config/subjects/bootstrap foundation.
 
