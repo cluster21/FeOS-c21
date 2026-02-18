@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "done"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -229,6 +229,7 @@ _To be filled by implementing agent._
 - 2026-02-18T12:53:52Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T12:54:11Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP03 onto latest main to satisfy ff-only landing; branch now 2 commits ahead (b5603bd, 4c46ad3) with no unrelated history.
 - 2026-02-18T12:54:41Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T12:55:19Z – OpenCode – shell_pid=20114 – lane=done – Review passed: FF-only landing succeeded and WP03 content is merged to main. dependency_check: none; dependent_check: WP04 depends on WP03 (lane doing); verify_instruction: declaration matches code coupling.
 
 ## Review Feedback
 
