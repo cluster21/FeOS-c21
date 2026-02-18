@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "for_review"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -241,6 +241,7 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T15:10:34Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T15:12:00Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T15:12:16Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
+- 2026-02-18T15:13:44Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP04 onto latest main with conflict resolution that preserves existing WP05/WP06 integration, isolated branch to WP04 ingress/auth payload-guardrail changes only. Validation passed with flake protoc: cargo test -p feos-nats (118 unit + 11 integration) and cargo test -p feos-nats --test ingress_pipeline_integration (11 passed). Dependency metadata synchronization executed via finalize-tasks.
 
 ## Review Feedback
 
@@ -302,4 +303,6 @@ Dependency checks:
 Rebase warning (changes requested + practical dependents exist):
 - `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP05 && git rebase 002-nats-control-transport-for-grpc-protos-WP04`
 - `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP06 && git rebase 002-nats-control-transport-for-grpc-protos-WP04`
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T15:13:44Z -->
 
