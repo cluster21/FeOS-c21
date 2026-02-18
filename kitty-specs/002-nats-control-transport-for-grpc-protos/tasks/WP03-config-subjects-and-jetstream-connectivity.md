@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T013, T014, T015, T016, T017, T018]
 assignee: ''
 agent: "claude"
 shell_pid: "19355"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -217,3 +217,4 @@ _To be filled by implementing agent._
 - 2026-02-17T20:01:56Z – opencode – shell_pid=2355621 – lane=doing – Started review via workflow command
 - 2026-02-17T20:02:54Z – opencode – shell_pid=2355621 – lane=planned – Moved to planned
 - 2026-02-18T11:19:11Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
+- 2026-02-18T11:22:47Z – claude – shell_pid=19355 – lane=for_review – Re-submitting for review: Implementation complete with 58 tests, commit 8a3db11
