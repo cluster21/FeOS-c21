@@ -1,15 +1,15 @@
 ---
 work_package_id: WP05
 title: Full Unary RPC Dispatch Coverage
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T025, T026, T027, T028, T029, T030, T031]
 assignee: ''
-agent: "claude-code"
-shell_pid: "19355"
+agent: "OpenCode"
+shell_pid: "20114"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -213,3 +213,4 @@ _To be filled by implementing agent._
 - 2026-02-17T20:06:35Z – opencode – shell_pid=2374886 – lane=planned – Moved to planned
 - 2026-02-18T12:58:33Z – claude-code – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T13:10:24Z – claude-code – shell_pid=19355 – lane=for_review – Ready for review: Fixed 19 clippy redundant_closure warnings, applied rustfmt. All 36 unary methods + 7 streaming (unsupported) registered. 117 unit tests pass. Clippy clean. Build passes with and without nats feature.
+- 2026-02-18T13:12:41Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
