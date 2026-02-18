@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "doing"
+lane: "planned"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -254,6 +254,7 @@ Total: 171 tests, 0 failures
 - 2026-02-18T14:52:27Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T14:56:16Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP06 onto main and isolated to WP06 commits, fixed post-rebase auth/dependency compile issues, and revalidated reliability behavior. Tests with flake protoc: cargo test -p feos-nats (156+15 pass) and cargo test -p feos-nats --test reliability_integration (15 pass).
 - 2026-02-18T15:10:25Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T15:29:52Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -335,4 +336,27 @@ Rebase warning (changes requested + practical dependents exist):
 Validation note: WP06 reliability integration tests are healthy in this worktree with flake-provided protoc (`cargo test -p feos-nats --test reliability_integration`: 15 passed, 0 failed).
 
 - [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T14:56:16Z -->
+
+---
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (cannot land with required merge policy)**: Approval requires `git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP06`, and this still fails. Per review workflow I attempted `git rebase main`, but it produced non-trivial conflicts in core integration files (`feos/nats/src/control/ingress.rs`, `feos/nats/src/lib.rs`). This is not safe to auto-resolve in review.
+**How to fix**: Rework WP06 on top of current `main` in implementation mode, resolve those conflicts with full code context, re-run tests, and resubmit.
+
+Suggested start:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP06 && git fetch origin && git rebase origin/main`
+
+**Issue 2 (dependency declaration mismatch remains)**: WP06 frontmatter still uses malformed `dependencies: "[]"` and does not declare required WP04 coupling; downstream frontmatter also remains under-declared (e.g., WP07/WP08 currently `"[]"`).
+**How to fix**: Align dependency frontmatter to proper YAML lists and actual coupling before re-review (at minimum include WP04 for WP06; add WP06 to downstream WPs that depend on it).
+
+Dependency checks:
+- `dependency_check`: no enforceable dependency list on WP06 frontmatter (`"[]"`).
+- `dependent_check`: no WPs currently list `WP06` in frontmatter (declaration gap).
+- `verify_instruction`: declared dependencies do not match code/plan coupling.
+
+Validation note: reliability behavior itself remains healthy in this branch (`cargo test -p feos-nats --test reliability_integration` passes 15/15 with flake-provided `protoc`).
 
