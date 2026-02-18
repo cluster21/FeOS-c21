@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T013, T014, T015, T016, T017, T018]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -219,3 +219,29 @@ _To be filled by implementing agent._
 - 2026-02-18T11:19:11Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T11:22:47Z – claude – shell_pid=19355 – lane=for_review – Re-submitting for review: Implementation complete with 58 tests, commit 8a3db11
 - 2026-02-18T11:23:13Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T11:25:55Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
+
+## Review Feedback
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1**: Branch cannot be landed with required fast-forward merge.
+
+I validated the WP03 implementation and did not find functional/spec issues in the WP03 scope, but approval cannot be completed because landing failed with:
+
+`git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP03`
+
+Result: `fatal: Not possible to fast-forward, aborting.`
+
+Please rebase/sync WP03 onto current `main` and resubmit for review so the required `--ff-only` merge can succeed.
+
+Suggested command:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP03 && git fetch origin && git rebase origin/main`
+
+Dependent warning: WP04 depends on WP03; after WP03 is rebased/updated, WP04 worktree should rebase to avoid drift:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/FEATURE-WP04 && git rebase FEATURE-WP03`
+
