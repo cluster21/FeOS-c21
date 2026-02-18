@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "doing"
+lane: "for_review"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -252,6 +252,7 @@ Total: 171 tests, 0 failures
 - 2026-02-18T14:48:39Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T14:49:26Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T14:52:27Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
+- 2026-02-18T14:56:16Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP06 onto main and isolated to WP06 commits, fixed post-rebase auth/dependency compile issues, and revalidated reliability behavior. Tests with flake protoc: cargo test -p feos-nats (156+15 pass) and cargo test -p feos-nats --test reliability_integration (15 pass).
 
 ## Review Feedback
 
@@ -331,4 +332,6 @@ Rebase warning (changes requested + practical dependents exist):
 - `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP08 && git rebase 002-nats-control-transport-for-grpc-protos-WP06`
 
 Validation note: WP06 reliability integration tests are healthy in this worktree with flake-provided protoc (`cargo test -p feos-nats --test reliability_integration`: 15 passed, 0 failed).
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T14:56:16Z -->
 
