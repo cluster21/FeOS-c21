@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "planned"
 dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -235,6 +235,7 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T12:32:46Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T12:34:19Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T12:41:15Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
+- 2026-02-18T12:57:19Z – claude – shell_pid=19355 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -249,4 +250,24 @@ spec-kitty implement WP04 --base WP02,WP03
 **How to fix**: Update dependent task frontmatter `dependencies` to reflect actual coupling (at minimum for any WP that requires ingress admission/status/audit behavior from WP04), then proceed with stacked reviews.
 
 Implementation note: code-level review and tests are otherwise healthy (`cargo test -p feos-nats` and `cargo test -p feos-nats --test ingress_pipeline_integration` both pass in the WP04 worktree).
+
+---
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (cannot be landed / branch not rebased)**: `main..002-nats-control-transport-for-grpc-protos-WP04` contains a large unrelated history chain (including old WP01/WP02/WP03 and telemetry ancestry), not just WP04 scope commits. In this state, the required approval merge (`git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP04`) cannot be completed safely.
+**How to fix**: Rebase WP04 onto current `main` (or rebuild as a clean WP04-only branch on top of current main/WP03-merged main), keeping only WP04 implementation commits, then resubmit for review.
+
+Suggested command:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP04 && git fetch origin && git rebase origin/main`
+
+Dependency checks completed:
+- `dependency_check`: WP04 dependencies (`WP02`, `WP03`) are now `done` and merged to `main`.
+- `dependent_check`: No work package currently declares `WP04` in frontmatter dependencies.
+- `verify_instruction`: WP04's declared dependencies on WP02/WP03 match the actual coupling (proto/contracts + NATS config/subject/bootstrap foundations used by ingress/auth/dispatch paths).
+
+Rebase warning for dependents: none required (no declared dependents on WP04 at this time).
 
