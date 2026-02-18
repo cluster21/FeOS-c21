@@ -1,15 +1,15 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "planned"
+lane: "doing"
 dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
-agent: "opencode"
-shell_pid: "2367964"
+agent: "claude"
+shell_pid: "19355"
 review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -230,3 +230,4 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-17T17:06:31Z – opencode – shell_pid=2090598 – lane=for_review – Updated completion notes section and aligned frontmatter dependencies to WP02/WP03 while keeping lane in for_review.
 - 2026-02-17T20:02:59Z – opencode – shell_pid=2367964 – lane=doing – Started review via workflow command
 - 2026-02-17T20:04:28Z – opencode – shell_pid=2367964 – lane=planned – Moved to planned
+- 2026-02-18T11:25:29Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
