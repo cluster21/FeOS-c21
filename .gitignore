@@ -3,6 +3,8 @@
 /.idea
 /.vscode
 /.zed
+
+# Nix results
 /result
 /result-*
 
