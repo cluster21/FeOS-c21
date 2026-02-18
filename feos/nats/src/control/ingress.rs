@@ -29,6 +29,12 @@ use futures::StreamExt;
 use tokio::sync::Mutex;
 use tracing::{error, info, warn};
 
+/// Maximum allowed request payload size (4 MiB).
+///
+/// Requests exceeding this limit are rejected before decode to prevent
+/// resource exhaustion. See spec EC-005.
+pub const MAX_CONTROL_PAYLOAD_BYTES: usize = 4 * 1024 * 1024;
+
 /// Configuration for the ingress pipeline.
 #[derive(Debug, Clone)]
 pub struct IngressConfig {
@@ -410,6 +416,187 @@ impl ControlIngress {
             );
         }
     }
+}
+
+/// Process a raw request payload through decode + auth + deadline + dispatch pipeline.
+///
+/// This function is intentionally public to enable ingress integration tests
+/// without requiring a live NATS subscriber loop.
+pub async fn process_raw_payload(
+    payload: &[u8],
+    dispatcher: Arc<dyn ControlDispatcher>,
+    config: IngressConfig,
+) -> ControlResponseEnvelope {
+    if payload.len() > MAX_CONTROL_PAYLOAD_BYTES {
+        warn!(
+            payload_bytes = payload.len(),
+            max_bytes = MAX_CONTROL_PAYLOAD_BYTES,
+            "NATS ingress: Request payload exceeds maximum size"
+        );
+        audit_event(
+            "payload_too_large",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ResponseStatus::InvalidRequest,
+        );
+        return make_error_response(
+            "",
+            "",
+            ResponseStatus::InvalidRequest,
+            "PAYLOAD_TOO_LARGE",
+            &format!(
+                "request payload size {} exceeds maximum {} bytes",
+                payload.len(),
+                MAX_CONTROL_PAYLOAD_BYTES,
+            ),
+        );
+    }
+
+    let envelope = match ControlRequestEnvelope::decode(payload) {
+        Ok(env) => env,
+        Err(e) => {
+            warn!(error = %e, "NATS ingress: Failed to decode ControlRequestEnvelope");
+            audit_event(
+                "decode_failed",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ResponseStatus::InvalidRequest,
+            );
+            return make_error_response(
+                "",
+                "",
+                ResponseStatus::InvalidRequest,
+                "DECODE_FAILED",
+                &format!("failed to decode ControlRequestEnvelope: {e}"),
+            );
+        }
+    };
+
+    process_envelope(envelope, dispatcher, config).await
+}
+
+/// Process a decoded envelope through auth + deadline + dispatch pipeline.
+///
+/// This function is intentionally public to enable ingress integration tests
+/// without requiring a live NATS subscriber loop.
+pub async fn process_envelope(
+    envelope: ControlRequestEnvelope,
+    dispatcher: Arc<dyn ControlDispatcher>,
+    config: IngressConfig,
+) -> ControlResponseEnvelope {
+    let request_id = envelope.request_id.clone();
+    let correlation_id = envelope.correlation_id.clone();
+    let grpc_service = envelope.grpc_service.clone();
+    let grpc_method = envelope.grpc_method.clone();
+
+    let auth_result = auth::check_authentication(&envelope);
+    let principal_id = match auth_result {
+        AuthResult::Accepted { principal_id } => principal_id,
+        AuthResult::Rejected { reason } => {
+            warn!(
+                request_id = %request_id,
+                service = %grpc_service,
+                method = %grpc_method,
+                "NATS ingress: Unauthenticated request rejected: {reason}"
+            );
+            audit_event(
+                "auth_rejected",
+                &request_id,
+                &correlation_id,
+                &grpc_service,
+                &grpc_method,
+                "",
+                ResponseStatus::Unauthenticated,
+            );
+            return make_error_response(
+                &request_id,
+                &correlation_id,
+                ResponseStatus::Unauthenticated,
+                "UNAUTHENTICATED",
+                &reason,
+            );
+        }
+    };
+
+    if is_deadline_exceeded(envelope.deadline_unix_ms) {
+        warn!(
+            request_id = %request_id,
+            deadline_unix_ms = envelope.deadline_unix_ms,
+            "NATS ingress: Request arrived past deadline"
+        );
+        audit_event(
+            "deadline_exceeded",
+            &request_id,
+            &correlation_id,
+            &grpc_service,
+            &grpc_method,
+            &principal_id,
+            ResponseStatus::Timeout,
+        );
+        return make_error_response(
+            &request_id,
+            &correlation_id,
+            ResponseStatus::Timeout,
+            "DEADLINE_EXCEEDED",
+            "request deadline exceeded before processing",
+        );
+    }
+
+    let timeout = effective_timeout(envelope.deadline_unix_ms, config.default_timeout_ms);
+    let ctx = DispatchContext {
+        request_id: request_id.clone(),
+        correlation_id: correlation_id.clone(),
+        grpc_service: grpc_service.clone(),
+        grpc_method: grpc_method.clone(),
+        principal_id: principal_id.clone(),
+        deadline_unix_ms: envelope.deadline_unix_ms,
+        payload: envelope.payload.clone(),
+    };
+
+    let dispatch_result = match tokio::time::timeout(timeout, dispatcher.dispatch(ctx.clone())).await {
+        Ok(result) => result,
+        Err(_elapsed) => {
+            warn!(
+                request_id = %request_id,
+                service = %grpc_service,
+                method = %grpc_method,
+                "NATS ingress: Dispatch timed out"
+            );
+            audit_event(
+                "dispatch_timeout",
+                &request_id,
+                &correlation_id,
+                &grpc_service,
+                &grpc_method,
+                &principal_id,
+                ResponseStatus::Timeout,
+            );
+            DispatchResult::timeout()
+        }
+    };
+
+    let response = dispatch_result.into_response(&ctx);
+    audit_event(
+        if response.status() == ResponseStatus::Ok {
+            "request_completed"
+        } else {
+            "request_failed"
+        },
+        &request_id,
+        &correlation_id,
+        &grpc_service,
+        &grpc_method,
+        &principal_id,
+        response.status(),
+    );
+
+    response
 }
 
 /// Send an encoded response envelope to the given reply subject.

@@ -63,6 +63,13 @@ fn valid_envelope() -> ControlRequestEnvelope {
     }
 }
 
+fn test_ingress_config(default_timeout_ms: u64) -> IngressConfig {
+    IngressConfig {
+        default_timeout_ms,
+        ..IngressConfig::default()
+    }
+}
+
 #[tokio::test]
 async fn valid_authenticated_flow_returns_ok_response() {
     let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
@@ -71,9 +78,7 @@ async fn valid_authenticated_flow_returns_ok_response() {
     let response = process_envelope(
         envelope,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
 
@@ -89,13 +94,7 @@ async fn malformed_envelope_returns_invalid_request() {
     let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
     let raw = vec![0xff, 0x00, 0x42, 0x99];
 
-    let response = process_raw_payload(
-        &raw,
-        dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
-    )
+    let response = process_raw_payload(&raw, dispatcher.clone(), test_ingress_config(250))
     .await;
 
     assert_eq!(response.status(), ResponseStatus::InvalidRequest);
@@ -112,9 +111,7 @@ async fn missing_principal_returns_unauthenticated() {
     let response = process_envelope(
         envelope,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
 
@@ -130,13 +127,7 @@ async fn dispatch_timeout_maps_to_timeout_status() {
     )));
     let envelope = valid_envelope();
 
-    let response = process_envelope(
-        envelope,
-        dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 5,
-        },
-    )
+    let response = process_envelope(envelope, dispatcher.clone(), test_ingress_config(5))
     .await;
 
     assert_eq!(response.status(), ResponseStatus::Timeout);
@@ -153,9 +144,7 @@ async fn oversized_payload_returns_invalid_request() {
     let response = process_raw_payload(
         &oversized,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
 
@@ -176,9 +165,7 @@ async fn payload_at_max_size_is_accepted() {
     let response = process_raw_payload(
         &at_limit,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
 
@@ -196,9 +183,7 @@ async fn empty_principal_not_dispatched() {
     let response = process_envelope(
         envelope,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
 
@@ -217,9 +202,7 @@ async fn deadline_in_past_returns_timeout() {
     let response = process_envelope(
         envelope,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 5000,
-        },
+        test_ingress_config(5000),
     )
     .await;
 
@@ -238,9 +221,7 @@ async fn response_preserves_identity_on_all_paths() {
     let response = process_envelope(
         envelope,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
     assert_eq!(response.request_id, "req-123");
@@ -252,9 +233,7 @@ async fn response_preserves_identity_on_all_paths() {
     let response = process_envelope(
         envelope,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
     assert_eq!(response.request_id, "req-123");
@@ -267,14 +246,7 @@ async fn unknown_method_returns_invalid_request() {
     let dispatcher = Arc::new(feos_nats::control::dispatch::RegistryDispatcher::new());
     let envelope = valid_envelope();
 
-    let response = process_envelope(
-        envelope,
-        dispatcher,
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
-    )
-    .await;
+    let response = process_envelope(envelope, dispatcher, test_ingress_config(250)).await;
 
     assert_eq!(response.status(), ResponseStatus::InvalidRequest);
     assert_eq!(response.error_code, "UNKNOWN_METHOD");
@@ -289,9 +261,7 @@ async fn valid_envelope_roundtrip_through_raw_payload() {
     let response = process_raw_payload(
         &encoded,
         dispatcher.clone(),
-        IngressConfig {
-            default_timeout_ms: 250,
-        },
+        test_ingress_config(250),
     )
     .await;
 
