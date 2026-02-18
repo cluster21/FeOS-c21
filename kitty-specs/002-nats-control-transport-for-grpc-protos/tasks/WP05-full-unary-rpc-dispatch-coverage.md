@@ -1,7 +1,7 @@
 ---
 work_package_id: WP05
 title: Full Unary RPC Dispatch Coverage
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T025, T026, T027, T028, T029, T030, T031]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -214,3 +214,30 @@ _To be filled by implementing agent._
 - 2026-02-18T12:58:33Z – claude-code – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T13:10:24Z – claude-code – shell_pid=19355 – lane=for_review – Ready for review: Fixed 19 clippy redundant_closure warnings, applied rustfmt. All 36 unary methods + 7 streaming (unsupported) registered. 117 unit tests pass. Clippy clean. Build passes with and without nats feature.
 - 2026-02-18T13:12:41Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T13:13:29Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
+
+## Review Feedback
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (cannot be landed with required merge policy)**: Approval requires `git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP05`, but this fails (`fatal: Not possible to fast-forward, aborting.`). Current `main..WP05` history is not review-isolated (51 commits including unrelated WP01-WP04 and telemetry ancestry).
+**How to fix**: Rebase/rebuild WP05 onto current `main` and keep only WP05 implementation commits, then resubmit.
+
+Suggested command:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP05 && git fetch origin && git rebase origin/main`
+
+**Issue 2 (dependency declaration drift)**: WP05 frontmatter currently has `dependencies: []`, but WP05 scope and coupling require WP04 (the prompt implementation command is `--base WP04`, and dispatch coverage builds on WP04 ingress/auth/dispatch foundation).
+**How to fix**: Update WP05 frontmatter dependency declarations to include `WP04` (and any other true prerequisites) so planning and review dependency gates match actual code coupling.
+
+Dependency checks:
+- `dependency_check`: WP05 declares no dependencies in frontmatter, so no declared dependency gate to validate.
+- `dependent_check`: No current WP frontmatter declares `WP05` as a dependency.
+- `verify_instruction`: Declarations are not fully aligned with coupling (`WP05` should declare `WP04`; likely downstream `WP08` should also declare `WP05`).
+
+Rebase warning for dependents: none required at this time (no declared dependents on WP05 in frontmatter).
+
+Validation note: WP05 functional tests in this worktree are healthy (`cargo test -p feos-nats` passed: 117 passed, 0 failed).
+
