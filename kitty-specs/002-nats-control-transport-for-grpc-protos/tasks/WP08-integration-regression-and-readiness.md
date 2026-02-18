@@ -1,15 +1,15 @@
 ---
 work_package_id: WP08
 title: Integration, Regression, and Readiness
-lane: "for_review"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T045, T046, T047, T048, T049, T050]
 assignee: ''
-agent: "codex-r10"
-shell_pid: "1911665"
+agent: "OpenCode"
+shell_pid: "2768848"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -201,3 +201,4 @@ _To be filled by implementing agent._
 - 2026-02-17T15:27:49Z – codex-r10 – shell_pid=1911665 – lane=doing – Started review via workflow command
 - 2026-02-17T15:29:48Z – codex-r10 – shell_pid=1911665 – lane=planned – Moved to planned
 - 2026-02-17T15:36:55Z – codex-r10 – shell_pid=1911665 – lane=for_review – Implemented: T045-T050, integration regression and readiness
+- 2026-02-18T10:52:13Z – OpenCode – shell_pid=2768848 – lane=doing – Started review via workflow command
