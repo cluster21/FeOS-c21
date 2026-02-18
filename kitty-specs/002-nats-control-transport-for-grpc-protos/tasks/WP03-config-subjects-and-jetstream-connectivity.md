@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "for_review"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T013, T014, T015, T016, T017, T018]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -227,6 +227,7 @@ _To be filled by implementing agent._
 - 2026-02-18T12:52:27Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T12:53:12Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T12:53:52Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
+- 2026-02-18T12:54:11Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP03 onto latest main to satisfy ff-only landing; branch now 2 commits ahead (b5603bd, 4c46ad3) with no unrelated history.
 
 ## Review Feedback
 
@@ -293,4 +294,6 @@ Dependency checks:
 - `dependency_check`: WP03 declares no dependencies (`dependencies: []`).
 - `dependent_check`: WP04 declares `dependencies: ["WP02", "WP03"]` and lane is `doing`.
 - `verify_instruction`: Dependency declarations match coupling direction; WP04 ingress/auth implementation depends on WP03 NATS config/subjects/bootstrap foundation.
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T12:54:11Z -->
 
