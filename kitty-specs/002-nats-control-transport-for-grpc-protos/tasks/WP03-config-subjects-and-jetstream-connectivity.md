@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "doing"
+lane: "planned"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -221,6 +221,7 @@ _To be filled by implementing agent._
 - 2026-02-18T11:23:13Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T11:25:55Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T12:46:35Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T12:47:35Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -245,4 +246,22 @@ Suggested command:
 Dependent warning: WP04 depends on WP03; after WP03 is rebased/updated, WP04 worktree should rebase to avoid drift:
 
 `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/FEATURE-WP04 && git rebase FEATURE-WP03`
+
+---
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (work package isolation breach)**: `main..002-nats-control-transport-for-grpc-protos-WP03` currently contains 44 commits and 92 changed files, including unrelated telemetry work (`001-opentelemetry-*`) plus WP01/WP02 implementation commits. This is not review-isolated to WP03 scope (T013-T018).
+**How to fix**: Rebase/rebuild the branch so it contains only WP03 changes on top of current `main` (ideally a small commit set for config/subjects/jetstream/startup wiring), then resubmit for review.
+
+**Issue 2 (landing risk from mixed history)**: Approving this branch as-is would fast-forward `main` through unrelated feature history, making WP03 approval semantically incorrect even though WP03-local tests pass.
+**How to fix**: Create a clean WP03-only branch by cherry-picking the WP03 commits onto up-to-date `main` (or interactive rebase to drop unrelated commits), update the WP03 worktree branch, and re-run review.
+
+Rebase warning for dependent agents (required): WP04 depends on WP03 and is currently `doing`; after WP03 is rewritten, WP04 must rebase:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP04 && git rebase 002-nats-control-transport-for-grpc-protos-WP03`
+
+Validation note: WP03 functional checks look good (`cargo test -p feos-nats` passes with 58/58), and dependency declaration coupling is directionally correct (`WP04` declares dependency on `WP03`).
 
