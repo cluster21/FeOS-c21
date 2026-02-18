@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2023 SAP SE or an SAP affiliate company and IronCore contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package feos.nats.control.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Envelope wrapping an inbound control request over NATS transport.
+message ControlRequestEnvelope {
+  // Stable retry/dedup identity.
+  string request_id = 1;
+  // End-to-end trace/correlation ID.
+  string correlation_id = 2;
+  // Fully-qualified gRPC service name (e.g. "feos.vm.vmm.api.v1.VmService").
+  string grpc_service = 3;
+  // gRPC method name (e.g. "CreateVm").
+  string grpc_method = 4;
+  // Client-declared deadline as unix timestamp in milliseconds. 0 = server default.
+  int64 deadline_unix_ms = 5;
+  // Authenticated caller identity. Required in phase 1.
+  string principal_id = 6;
+  // Serialized existing proto/v1 request message bytes.
+  bytes payload = 7;
+  // Non-business transport metadata only.
+  map<string, string> metadata = 8;
+  // When this request was created.
+  google.protobuf.Timestamp created_at = 9;
+}
+
+// Envelope wrapping an outbound control response over NATS transport.
+message ControlResponseEnvelope {
+  // Echoed from the request.
+  string request_id = 1;
+  // Echoed from the request.
+  string correlation_id = 2;
+  // Response status code.
+  ResponseStatus status = 3;
+  // Application-level error code (empty on success).
+  string error_code = 4;
+  // Human-readable error message (empty on success).
+  string error_message = 5;
+  // Serialized existing proto/v1 response message bytes.
+  bytes payload = 6;
+  // True when dedup cache returned a prior result instead of dispatching.
+  bool duplicate_suppressed = 7;
+  // When this response was produced.
+  google.protobuf.Timestamp responded_at = 8;
+}
+
+// Status codes for NATS control transport responses.
+enum ResponseStatus {
+  RESPONSE_STATUS_UNSPECIFIED = 0;
+  RESPONSE_STATUS_OK = 1;
+  RESPONSE_STATUS_INVALID_REQUEST = 2;
+  RESPONSE_STATUS_UNAUTHENTICATED = 3;
+  RESPONSE_STATUS_TIMEOUT = 4;
+  RESPONSE_STATUS_TRANSPORT_UNAVAILABLE = 5;
+  RESPONSE_STATUS_INTERNAL_ERROR = 6;
+}

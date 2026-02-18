@@ -60,6 +60,25 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
     let image_service = initialize_image_service().await?;
     let task_service = initialize_task_service().await?;
 
+    // NATS transport: no-op when feature disabled or config disabled.
+    // When enabled, connects to NATS and provisions JetStream streams.
+    // Connection failures are logged but do not block gRPC startup.
+    #[cfg(feature = "nats")]
+    let _nats_adapter = {
+        let nats_config = feos_nats::config::NatsTransportConfig::default();
+        match feos_nats::NatsAdapter::try_init(nats_config).await {
+            Some(adapter) => {
+                info!("Main: NATS transport adapter initialized.");
+                // TODO(WP04+): Start ingress subscriptions and dispatch loop
+                Some(adapter)
+            }
+            None => {
+                // Disabled or failed — already logged inside try_init
+                None
+            }
+        }
+    };
+
     let tcp_addr = "[::]:1337".parse().unwrap();
     let tcp_server = Server::builder()
         .add_service(vm_service)
