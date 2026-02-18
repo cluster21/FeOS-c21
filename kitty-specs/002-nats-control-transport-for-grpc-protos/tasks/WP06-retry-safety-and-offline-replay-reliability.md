@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "planned"
+lane: "doing"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -255,6 +255,7 @@ Total: 171 tests, 0 failures
 - 2026-02-18T14:56:16Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP06 onto main and isolated to WP06 commits, fixed post-rebase auth/dependency compile issues, and revalidated reliability behavior. Tests with flake protoc: cargo test -p feos-nats (156+15 pass) and cargo test -p feos-nats --test reliability_integration (15 pass).
 - 2026-02-18T15:10:25Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T15:29:52Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
+- 2026-02-18T15:30:09Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 
 ## Review Feedback
 
