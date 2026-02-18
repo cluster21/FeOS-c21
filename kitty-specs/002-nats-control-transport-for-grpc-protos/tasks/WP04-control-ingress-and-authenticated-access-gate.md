@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "planned"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -239,6 +239,7 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T12:57:42Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T12:59:16Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP04 onto latest main and removed unrelated ancestry; branch now contains only WP04 commits. Subtasks T019-T024 marked done. Validation commands attempted but blocked by missing protoc in environment for feos-proto build.
 - 2026-02-18T15:10:34Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T15:12:00Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -275,4 +276,29 @@ Dependency checks completed:
 Rebase warning for dependents: none required (no declared dependents on WP04 at this time).
 
 - [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T12:59:16Z -->
+
+---
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (cannot land with required merge policy)**: Required approval merge `git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP04` fails (`fatal: Not possible to fast-forward, aborting.`). Rebase attempt onto `main` hit non-trivial conflicts in core integration files (`feos/nats/src/control/dispatch.rs`, `feos/src/lib.rs`), so this is not safe to auto-resolve in review.
+**How to fix**: Rework WP04 on top of current `main` (including already-landed WP05/WP06 changes), resolve conflicts in implementation context, and resubmit with a clean, review-isolated branch.
+
+Suggested starting command:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP04 && git fetch origin && git rebase origin/main`
+
+**Issue 2 (dependency metadata still inconsistent/malformed)**: WP04 frontmatter currently uses `dependencies: "[]"` (string) and omits required WP02/WP03 coupling; dependent declarations across WPs are also out of sync with actual code coupling (task index still shows WP05/WP06 depend on WP04).
+**How to fix**: Correct dependency frontmatter to proper YAML lists and align with actual coupling (WP04 should depend on WP02+WP03, and dependents should correctly reference WP04 where needed).
+
+Dependency checks:
+- `dependency_check`: WP04 currently declares malformed empty dependency string (`"[]"`), so no enforceable dependency list is present.
+- `dependent_check`: no WP currently declares `WP04` in frontmatter; however task index indicates practical dependents (`WP05`, `WP06`).
+- `verify_instruction`: declarations do not match actual code coupling and need correction.
+
+Rebase warning (changes requested + practical dependents exist):
+- `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP05 && git rebase 002-nats-control-transport-for-grpc-protos-WP04`
+- `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP06 && git rebase 002-nats-control-transport-for-grpc-protos-WP04`
 
