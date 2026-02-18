@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "doing"
+lane: "done"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -258,6 +258,7 @@ Total: 171 tests, 0 failures
 - 2026-02-18T15:30:09Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T15:34:08Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP06 onto latest main, resolved ingress/lib conflicts in implementation context, and added compatibility helpers so WP04 ingress integration tests continue to pass alongside WP06 reliability features. Validation with flake protoc: cargo test -p feos-nats (156 unit + 11 ingress integration + 15 reliability integration all pass).
 - 2026-02-18T15:46:09Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T15:47:24Z – OpenCode – shell_pid=20114 – lane=done – Review passed: rebased onto latest main and ff-only merge succeeded (ef36c46); reliability replay behavior validated via cargo test -p feos-nats --test reliability_integration (15/15). dependency_check/dependent_check from frontmatter show no declared links; verify_instruction notes declaration drift persists.
 
 ## Review Feedback
 
