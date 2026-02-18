@@ -1,15 +1,15 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "for_review"
+lane: "doing"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
-agent: "claude-code"
-shell_pid: "19355"
+agent: "OpenCode"
+shell_pid: "20114"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -249,6 +249,7 @@ Total: 171 tests, 0 failures
 - 2026-02-17T20:07:42Z – opencode – shell_pid=2381818 – lane=planned – Moved to planned
 - 2026-02-18T13:29:29Z – claude-code – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T13:36:36Z – claude-code – shell_pid=19355 – lane=for_review – Fixed all 3 review issues: (1) replay stops on first failure, checkpoint not advanced past failed records, spool preserved; (2) cancellation triggers ReplayError::Interrupted hard stop; (3) dependency frontmatter not in sparse checkout — should be set to [WP04]. All 171 tests pass (156 unit + 15 integration). Renamed records_skipped→records_failed across codebase.
+- 2026-02-18T14:48:39Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 
 ## Review Feedback
 
