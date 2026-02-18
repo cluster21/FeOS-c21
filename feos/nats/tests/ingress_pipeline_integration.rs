@@ -1,6 +1,9 @@
 use feos_nats::control::dispatch::{ControlDispatcher, DispatchContext, DispatchResult};
-use feos_nats::control::ingress::{process_envelope, process_raw_payload, IngressConfig};
+use feos_nats::control::ingress::{
+    process_envelope, process_raw_payload, IngressConfig, MAX_CONTROL_PAYLOAD_BYTES,
+};
 use feos_proto::nats_control::{ControlRequestEnvelope, ResponseStatus};
+use prost::Message;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -138,5 +141,162 @@ async fn dispatch_timeout_maps_to_timeout_status() {
 
     assert_eq!(response.status(), ResponseStatus::Timeout);
     assert_eq!(response.error_code, "DEADLINE_EXCEEDED");
+    assert_eq!(dispatcher.call_count(), 1);
+}
+
+#[tokio::test]
+async fn oversized_payload_returns_invalid_request() {
+    let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
+    // Create a payload that exceeds MAX_CONTROL_PAYLOAD_BYTES
+    let oversized = vec![0u8; MAX_CONTROL_PAYLOAD_BYTES + 1];
+
+    let response = process_raw_payload(
+        &oversized,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+
+    assert_eq!(response.status(), ResponseStatus::InvalidRequest);
+    assert_eq!(response.error_code, "PAYLOAD_TOO_LARGE");
+    assert!(response.error_message.contains("exceeds maximum"));
+    assert_eq!(dispatcher.call_count(), 0);
+}
+
+#[tokio::test]
+async fn payload_at_max_size_is_accepted() {
+    // A payload exactly at MAX_CONTROL_PAYLOAD_BYTES should be accepted
+    // (even though it won't decode as a valid protobuf, it should pass
+    // the size check and fail at decode instead)
+    let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
+    let at_limit = vec![0u8; MAX_CONTROL_PAYLOAD_BYTES];
+
+    let response = process_raw_payload(
+        &at_limit,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+
+    // Should fail at decode, not at size check
+    assert_eq!(response.status(), ResponseStatus::InvalidRequest);
+    assert_eq!(response.error_code, "DECODE_FAILED");
+}
+
+#[tokio::test]
+async fn empty_principal_not_dispatched() {
+    let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
+    let mut envelope = valid_envelope();
+    envelope.principal_id = String::new();
+
+    let response = process_envelope(
+        envelope,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+
+    assert_eq!(response.status(), ResponseStatus::Unauthenticated);
+    // Critically: dispatcher was never called
+    assert_eq!(dispatcher.call_count(), 0);
+}
+
+#[tokio::test]
+async fn deadline_in_past_returns_timeout() {
+    let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
+    let mut envelope = valid_envelope();
+    // Set deadline to 1 second after epoch — definitely in the past
+    envelope.deadline_unix_ms = 1000;
+
+    let response = process_envelope(
+        envelope,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 5000,
+        },
+    )
+    .await;
+
+    assert_eq!(response.status(), ResponseStatus::Timeout);
+    assert_eq!(response.error_code, "DEADLINE_EXCEEDED");
+    // Dispatcher should not be called for expired deadlines
+    assert_eq!(dispatcher.call_count(), 0);
+}
+
+#[tokio::test]
+async fn response_preserves_identity_on_all_paths() {
+    let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
+
+    // Valid path
+    let envelope = valid_envelope();
+    let response = process_envelope(
+        envelope,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+    assert_eq!(response.request_id, "req-123");
+    assert_eq!(response.correlation_id, "corr-abc");
+
+    // Auth rejection path
+    let mut envelope = valid_envelope();
+    envelope.principal_id = String::new();
+    let response = process_envelope(
+        envelope,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+    assert_eq!(response.request_id, "req-123");
+    assert_eq!(response.correlation_id, "corr-abc");
+}
+
+#[tokio::test]
+async fn unknown_method_returns_invalid_request() {
+    // RegistryDispatcher with no handlers registered
+    let dispatcher = Arc::new(feos_nats::control::dispatch::RegistryDispatcher::new());
+    let envelope = valid_envelope();
+
+    let response = process_envelope(
+        envelope,
+        dispatcher,
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+
+    assert_eq!(response.status(), ResponseStatus::InvalidRequest);
+    assert_eq!(response.error_code, "UNKNOWN_METHOD");
+}
+
+#[tokio::test]
+async fn valid_envelope_roundtrip_through_raw_payload() {
+    let dispatcher = Arc::new(StubDispatcher::new(StubMode::ImmediateOk));
+    let envelope = valid_envelope();
+    let encoded = envelope.encode_to_vec();
+
+    let response = process_raw_payload(
+        &encoded,
+        dispatcher.clone(),
+        IngressConfig {
+            default_timeout_ms: 250,
+        },
+    )
+    .await;
+
+    assert_eq!(response.status(), ResponseStatus::Ok);
+    assert_eq!(response.request_id, "req-123");
+    assert_eq!(response.correlation_id, "corr-abc");
     assert_eq!(dispatcher.call_count(), 1);
 }

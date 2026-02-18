@@ -95,9 +95,7 @@ impl NatsAdapter {
             client,
             subject_builder,
             dispatcher,
-            IngressConfig {
-                default_timeout_ms,
-            },
+            IngressConfig { default_timeout_ms },
         );
 
         let handle = tokio::spawn(async move {

@@ -25,6 +25,12 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::{error, info, warn};
 
+/// Maximum allowed request payload size (4 MiB).
+///
+/// Requests exceeding this limit are rejected before decode to prevent
+/// resource exhaustion. See spec EC-005.
+pub const MAX_CONTROL_PAYLOAD_BYTES: usize = 4 * 1024 * 1024;
+
 /// Configuration for the ingress pipeline.
 #[derive(Debug, Clone)]
 pub struct IngressConfig {
@@ -137,6 +143,35 @@ pub async fn process_raw_payload(
     dispatcher: Arc<dyn ControlDispatcher>,
     config: IngressConfig,
 ) -> ControlResponseEnvelope {
+    // EC-005: Reject oversized payloads before attempting decode
+    if payload.len() > MAX_CONTROL_PAYLOAD_BYTES {
+        warn!(
+            payload_bytes = payload.len(),
+            max_bytes = MAX_CONTROL_PAYLOAD_BYTES,
+            "NATS ingress: Request payload exceeds maximum size"
+        );
+        audit_event(
+            "payload_too_large",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ResponseStatus::InvalidRequest,
+        );
+        return make_error_response(
+            "",
+            "",
+            ResponseStatus::InvalidRequest,
+            "PAYLOAD_TOO_LARGE",
+            &format!(
+                "request payload size {} exceeds maximum {} bytes",
+                payload.len(),
+                MAX_CONTROL_PAYLOAD_BYTES,
+            ),
+        );
+    }
+
     let envelope = match ControlRequestEnvelope::decode(payload) {
         Ok(env) => env,
         Err(e) => {
@@ -559,5 +594,12 @@ mod tests {
         assert_eq!(decoded.error_code, "HANDLER_FAILED");
         assert_eq!(decoded.error_message, "something went wrong");
         assert!(!decoded.duplicate_suppressed);
+    }
+
+    // --- MAX_CONTROL_PAYLOAD_BYTES constant ---
+
+    #[test]
+    fn max_payload_is_4_mib() {
+        assert_eq!(MAX_CONTROL_PAYLOAD_BYTES, 4 * 1024 * 1024);
     }
 }
