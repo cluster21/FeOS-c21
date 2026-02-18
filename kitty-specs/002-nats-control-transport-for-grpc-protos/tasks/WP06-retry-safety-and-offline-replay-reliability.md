@@ -1,7 +1,7 @@
 ---
 work_package_id: WP06
 title: Retry Safety and Offline Replay Reliability
-lane: "doing"
+lane: "planned"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T032, T033, T034, T035, T036, T037, T038]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "acknowledged"
+review_status: "has_feedback"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -250,6 +250,7 @@ Total: 171 tests, 0 failures
 - 2026-02-18T13:29:29Z – claude-code – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T13:36:36Z – claude-code – shell_pid=19355 – lane=for_review – Fixed all 3 review issues: (1) replay stops on first failure, checkpoint not advanced past failed records, spool preserved; (2) cancellation triggers ReplayError::Interrupted hard stop; (3) dependency frontmatter not in sparse checkout — should be set to [WP04]. All 171 tests pass (156 unit + 15 integration). Renamed records_skipped→records_failed across codebase.
 - 2026-02-18T14:48:39Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
+- 2026-02-18T14:49:26Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 
 ## Review Feedback
 
@@ -302,4 +303,31 @@ After WP06 fixes are merged, downstream branches should rebase:
 This environment still shows runtime instability for test execution (`ld.so` assertion failures), so command-level reproduction is limited; findings above are confirmed by direct code inspection.
 
 - [x] DONE: Feedback addressed by claude-code. <!-- done: addressed by claude-code at 2026-02-18T13:36:36Z -->
+
+---
+
+**Reviewed by**: Daniel Poelzleithner
+**Status**: ❌ Changes Requested
+**Date**: 2026-02-18
+
+**Issue 1 (cannot land with required merge policy)**: Approval requires `git -C /data/home/poelzi/Projects/cluster21/FeOS merge --ff-only 002-nats-control-transport-for-grpc-protos-WP06`, but this fails (`fatal: Not possible to fast-forward, aborting.`). `main..WP06` includes a large unrelated ancestry chain (WP01-WP05 + telemetry history), so the branch is not review-isolated to WP06 deltas.
+**How to fix**: Rebase/rebuild WP06 onto current `main` and keep only WP06 commits in this branch, then resubmit.
+
+Suggested command:
+
+`cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP06 && git fetch origin && git rebase origin/main`
+
+**Issue 2 (dependency metadata drift / malformed declarations)**: WP06 frontmatter uses `dependencies: "[]"` (string) instead of a proper list, and does not declare required coupling to WP04. Downstream WPs are similarly malformed (`WP07` and `WP08` also show `dependencies: "[]"`) even though WP07/WP08 scope depends on WP06 reliability behavior.
+**How to fix**: Correct frontmatter dependency fields to proper YAML lists and align with actual coupling (at minimum: WP06 depends on WP04; WP07/WP08 include WP06 where required), then re-run review with consistent dependency gates.
+
+Dependency checks:
+- `dependency_check`: WP06 currently declares `dependencies: "[]"` (no enforceable dependency list).
+- `dependent_check`: no WP currently lists `WP06` in frontmatter due malformed/empty declarations; however WP07 (`for_review`) and WP08 (`doing`) are coupling-level dependents by scope.
+- `verify_instruction`: declarations do not match actual coupling and are currently malformed.
+
+Rebase warning (changes requested + practical dependents exist):
+- `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP07 && git rebase 002-nats-control-transport-for-grpc-protos-WP06`
+- `cd /data/home/poelzi/Projects/cluster21/FeOS/.worktrees/002-nats-control-transport-for-grpc-protos-WP08 && git rebase 002-nats-control-transport-for-grpc-protos-WP06`
+
+Validation note: WP06 reliability integration tests are healthy in this worktree with flake-provided protoc (`cargo test -p feos-nats --test reliability_integration`: 15 passed, 0 failed).
 
