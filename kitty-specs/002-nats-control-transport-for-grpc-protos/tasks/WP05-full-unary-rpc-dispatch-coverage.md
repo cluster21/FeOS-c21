@@ -1,7 +1,7 @@
 ---
 work_package_id: WP05
 title: Full Unary RPC Dispatch Coverage
-lane: "for_review"
+lane: "doing"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -221,6 +221,7 @@ _To be filled by implementing agent._
 - 2026-02-18T13:30:00Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T13:30:48Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T13:32:02Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased/isolated WP05 to a single commit on main (380c991) with full unary dispatch coverage only; synchronized dependency frontmatter via finalize-tasks; subtasks T025-T031 done.
+- 2026-02-18T13:54:54Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 
 ## Review Feedback
 
