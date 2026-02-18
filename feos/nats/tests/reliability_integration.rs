@@ -135,7 +135,7 @@ fn dedup_suppresses_duplicate_within_window() {
             assert_eq!(status, DedupTerminalStatus::Success);
             assert_eq!(response_snapshot, b"response");
         }
-        other => panic!("expected Terminal, got {:?}", other),
+        other => panic!("expected Terminal, got {other:?}"),
     }
 
     // Different request ID is new
@@ -181,7 +181,7 @@ fn dedup_error_responses_are_cached() {
         DedupLookup::Terminal { status, .. } => {
             assert!(matches!(status, DedupTerminalStatus::Error { .. }));
         }
-        other => panic!("expected Terminal, got {:?}", other),
+        other => panic!("expected Terminal, got {other:?}"),
     }
 }
 

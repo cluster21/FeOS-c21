@@ -535,7 +535,7 @@ fn metric_payload_contains_all_contract_fields() {
         "node-full",
         "nats.telemetry.publish.latency",
         MetricType::Histogram,
-        3.14159,
+        std::f64::consts::PI,
         "ms",
         "corr-latency",
         {
@@ -557,7 +557,7 @@ fn metric_payload_contains_all_contract_fields() {
     // Proto field 5: metric_type (MetricType enum)
     assert_eq!(event.metric_type(), MetricType::Histogram);
     // Proto field 6: value (double)
-    assert!((event.value - 3.14159).abs() < f64::EPSILON);
+    assert!((event.value - std::f64::consts::PI).abs() < f64::EPSILON);
     // Proto field 7: unit (string)
     assert_eq!(event.unit, "ms");
     // Proto field 8: correlation_id (string)

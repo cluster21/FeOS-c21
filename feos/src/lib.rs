@@ -75,7 +75,7 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
     // the control ingress pipeline, replay watcher, and telemetry publishers.
     // Connection failures are logged but do not block gRPC startup (EC-001).
     #[cfg(feature = "nats")]
-    let _nats_adapter = {
+    let nats_adapter = {
         let nats_config = feos_nats::config::NatsTransportConfig::default();
         match feos_nats::NatsAdapter::try_init(nats_config).await {
             Some(mut adapter) => {
@@ -160,6 +160,12 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
             }
         }
     };
+
+    // Gracefully shut down NATS adapter (abort tasks, flush, log completion).
+    #[cfg(feature = "nats")]
+    if let Some(adapter) = nats_adapter {
+        adapter.shutdown().await;
+    }
 
     Ok(())
 }
