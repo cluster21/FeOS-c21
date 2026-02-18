@@ -1,7 +1,7 @@
 ---
 work_package_id: WP03
 title: Config, Subjects, and JetStream Connectivity
-lane: "planned"
+lane: "doing"
 dependencies: []
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -222,6 +222,7 @@ _To be filled by implementing agent._
 - 2026-02-18T11:25:55Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
 - 2026-02-18T12:46:35Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T12:47:35Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
+- 2026-02-18T12:49:16Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 
 ## Review Feedback
 
