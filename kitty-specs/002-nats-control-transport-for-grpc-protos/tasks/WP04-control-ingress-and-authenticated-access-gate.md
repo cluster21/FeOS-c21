@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "planned"
+lane: "doing"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -240,6 +240,7 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T12:59:16Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP04 onto latest main and removed unrelated ancestry; branch now contains only WP04 commits. Subtasks T019-T024 marked done. Validation commands attempted but blocked by missing protoc in environment for feos-proto build.
 - 2026-02-18T15:10:34Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
 - 2026-02-18T15:12:00Z – OpenCode – shell_pid=20114 – lane=planned – Moved to planned
+- 2026-02-18T15:12:16Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 
 ## Review Feedback
 
