@@ -1,15 +1,15 @@
 ---
 work_package_id: WP07
 title: Logging and Metrics NATS Transport
-lane: "for_review"
-dependencies: []
+lane: "doing"
+dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
 created_at: '2026-02-17T01:32:15Z'
 subtasks: [T039, T040, T041, T042, T043, T044]
 assignee: ''
-agent: "opencode"
-shell_pid: "2385292"
+agent: "OpenCode"
+shell_pid: "20114"
 review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
@@ -206,3 +206,4 @@ _To be filled by implementing agent._
 - 2026-02-17T15:36:55Z – codex-r9 – shell_pid=1920431 – lane=for_review – Implemented: T039-T044, logging and metrics NATS transport
 - 2026-02-17T20:07:48Z – opencode – shell_pid=2385292 – lane=doing – Started review via workflow command
 - 2026-02-18T12:35:35Z – opencode – shell_pid=2385292 – lane=for_review – Ready for review: T039-T044 complete. LogPublisher + MetricPublisher with proto-compliant events, correlation context (task-local + thread-local), reliability fallback via ReliablePublisher/DiskSpool, feature-off validation, 215 tests pass. rustfmt applied. Commit c29eb81.
+- 2026-02-18T15:47:45Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
