@@ -1,7 +1,7 @@
 ---
 work_package_id: WP04
 title: Control Ingress and Authenticated Access Gate
-lane: "doing"
+lane: "for_review"
 dependencies: ["WP02", "WP03"]
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -10,7 +10,7 @@ subtasks: [T019, T020, T021, T022, T023, T024]
 assignee: ''
 agent: "OpenCode"
 shell_pid: "20114"
-review_status: "has_feedback"
+review_status: "acknowledged"
 reviewed_by: "Daniel Poelzleithner"
 history:
 - date: '2026-02-17'
@@ -237,6 +237,7 @@ spec-kitty implement WP04 --base WP02,WP03
 - 2026-02-18T12:41:15Z – claude – shell_pid=19355 – lane=doing – Started implementation via workflow command
 - 2026-02-18T12:57:19Z – claude – shell_pid=19355 – lane=planned – Moved to planned
 - 2026-02-18T12:57:42Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
+- 2026-02-18T12:59:16Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP04 onto latest main and removed unrelated ancestry; branch now contains only WP04 commits. Subtasks T019-T024 marked done. Validation commands attempted but blocked by missing protoc in environment for feos-proto build.
 
 ## Review Feedback
 
@@ -271,4 +272,6 @@ Dependency checks completed:
 - `verify_instruction`: WP04's declared dependencies on WP02/WP03 match the actual coupling (proto/contracts + NATS config/subject/bootstrap foundations used by ingress/auth/dispatch paths).
 
 Rebase warning for dependents: none required (no declared dependents on WP04 at this time).
+
+- [x] DONE: Feedback addressed by OpenCode. <!-- done: addressed by OpenCode at 2026-02-18T12:59:16Z -->
 
