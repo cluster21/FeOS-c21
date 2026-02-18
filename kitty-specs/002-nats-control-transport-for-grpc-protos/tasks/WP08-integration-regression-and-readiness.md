@@ -1,7 +1,7 @@
 ---
 work_package_id: WP08
 title: Integration, Regression, and Readiness
-lane: "for_review"
+lane: "doing"
 dependencies: "[]"
 base_branch: main
 base_commit: 6f1709556488eb4bd08b82f3f863d7f1a3ea8086
@@ -205,3 +205,4 @@ _To be filled by implementing agent._
 - 2026-02-18T14:58:40Z – OpenCode – shell_pid=2768848 – lane=for_review – Fixed: (1) WP06 replay data-loss fixes applied to WP08 branch (records_skipped→records_failed, stop-on-first-failure, cancellation as hard stop); (2) NatsAdapter.shutdown() now explicitly called after tokio::select! (was dead code); (3) clippy deny(approx_constant) and uninlined_format_args fixed. Build matrix: cargo check --workspace pass, cargo check --features nats pass, 228 tests pass (179 unit + 11 guardrails + 15 reliability + 23 telemetry). Doc files (quickstart, contracts README) not in sparse checkout — no changes needed. Dependency metadata note: WP08 declares dependencies: [] but depends on WP05/WP06/WP07.
 - 2026-02-18T16:02:02Z – OpenCode – shell_pid=20114 – lane=doing – Started implementation via workflow command
 - 2026-02-18T16:05:02Z – OpenCode – shell_pid=20114 – lane=for_review – Ready for review: rebased WP08 onto latest main and preserved two WP08 commits (c2798be, 9e5e776) for integration/regression guardrails and readiness fixes. Validation with flake protoc: cargo test -p feos-nats (179 unit + 11 guardrails + 11 ingress + 15 reliability + 23 telemetry integration all pass). Ran finalize-tasks to sync dependency metadata.
+- 2026-02-18T16:28:03Z – OpenCode – shell_pid=20114 – lane=doing – Started review via workflow command
