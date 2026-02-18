@@ -209,7 +209,7 @@ impl NatsAdapter {
                         Ok(result) => {
                             info!(
                                 records_replayed = result.records_replayed,
-                                records_skipped = result.records_skipped,
+                                records_failed = result.records_failed,
                                 fully_drained = result.fully_drained,
                                 "NATS Replay: Completed"
                             );

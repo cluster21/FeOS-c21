@@ -236,7 +236,7 @@ async fn spool_and_replay_roundtrip() {
     let result = worker.run(&publisher, no_cancel()).await.unwrap();
 
     assert_eq!(result.records_replayed, 10);
-    assert_eq!(result.records_skipped, 0);
+    assert_eq!(result.records_failed, 0);
     assert!(result.fully_drained);
 
     // Verify all subjects were published in order
@@ -360,7 +360,7 @@ async fn replay_with_partial_failure_and_retry() {
 }
 
 #[tokio::test]
-async fn replay_all_failures_skips_records() {
+async fn replay_stops_on_first_failure_preserves_spool() {
     let dir = TempDir::new().unwrap();
     let config = SpoolConfig::new(dir.path().join("allfail.spool"), 10 * 1024 * 1024);
 
@@ -380,8 +380,11 @@ async fn replay_all_failures_skips_records() {
     let worker = ReplayWorker::new(config.clone(), replay_config);
     let result = worker.run(&FailPublisher, no_cancel()).await.unwrap();
 
+    // Replay stops at first failure — only one record attempted
     assert_eq!(result.records_replayed, 0);
-    assert_eq!(result.records_skipped, 2);
+    assert_eq!(result.records_failed, 1);
+    assert_eq!(result.records_remaining, 1);
+    assert!(!result.fully_drained);
 }
 
 // ============================================================================

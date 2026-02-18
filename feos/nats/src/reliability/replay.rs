@@ -11,13 +11,21 @@
 //! ## Retry behavior
 //!
 //! Individual record publish failures are retried with exponential backoff.
-//! After `max_retries` failures, the record is skipped and logged as lost.
+//! After `max_retries` failures, replay **stops** at that record. The
+//! checkpoint is NOT advanced past failed records, preserving them for a
+//! future retry. This ensures no data loss by default.
 //!
 //! ## Checkpoint semantics
 //!
 //! After each successfully published record, the checkpoint is updated
 //! with the new byte offset. On restart, replay resumes from the last
-//! checkpoint offset.
+//! checkpoint offset. Failed records are never checkpointed past.
+//!
+//! ## Cancellation
+//!
+//! When the cancel token fires (e.g., connectivity lost during replay),
+//! replay stops immediately with `ReplayError::Interrupted`. The checkpoint
+//! is saved so replay can resume from where it left off.
 
 use crate::reliability::spool::{ReplayCheckpoint, DiskSpool, SpoolConfig, SpoolError, SpoolRecord};
 use std::future::Future;
@@ -74,11 +82,11 @@ impl Default for ReplayConfig {
 pub struct ReplayResult {
     /// Number of records successfully replayed.
     pub records_replayed: u64,
-    /// Number of records skipped due to max retries.
-    pub records_skipped: u64,
-    /// Number of records remaining in spool.
+    /// Number of records that failed after max retries (replay stopped at first failure).
+    pub records_failed: u64,
+    /// Number of records remaining in spool (not yet attempted due to early stop).
     pub records_remaining: u64,
-    /// Whether the spool was fully drained.
+    /// Whether the spool was fully drained (true only when all records succeeded).
     pub fully_drained: bool,
 }
 
@@ -151,7 +159,7 @@ impl ReplayWorker {
             ReplayCheckpoint::clear(spool_path)?;
             return Ok(ReplayResult {
                 records_replayed: 0,
-                records_skipped: 0,
+                records_failed: 0,
                 records_remaining: 0,
                 fully_drained: true,
             });
@@ -163,28 +171,19 @@ impl ReplayWorker {
         );
 
         let mut replayed = 0u64;
-        let mut skipped = 0u64;
+        let mut failed = 0u64;
         let total = records.len() as u64;
 
-        // We track a running byte offset. Since we read all at once,
-        // we calculate offsets based on record index. For simplicity,
-        // we re-read with offset tracking.
-        // Reopen for offset tracking
-        let mut spool2 = DiskSpool::open(self.spool_config.clone())?;
+        // We track a running byte offset for checkpointing.
         let mut current_offset = checkpoint.offset;
 
         for record in &records {
-            // Check cancel
+            // Check cancel before each record — hard stop on cancellation
             if *cancel.borrow() {
                 warn!("Replay: Cancelled by connectivity change");
                 checkpoint.save(spool_path)?;
                 return Err(ReplayError::Interrupted);
             }
-
-            // Try to publish with retries
-            let published = self
-                .publish_with_retry(publisher, record, &cancel)
-                .await;
 
             // Calculate record size for offset advancement
             // (4 bytes length prefix + JSON payload)
@@ -192,15 +191,18 @@ impl ReplayWorker {
             let record_byte_size = 4 + record_json.len() as u64;
 
             // Advance offset past the header if this is the first record
-            if current_offset == 0 {
-                current_offset = 8; // skip header
-            }
+            let next_offset = if current_offset == 0 {
+                8 + record_byte_size // skip header
+            } else {
+                current_offset + record_byte_size
+            };
 
-            current_offset += record_byte_size;
-
-            match published {
+            // Try to publish with retries
+            match self.publish_with_retry(publisher, record, &cancel).await {
                 Ok(()) => {
                     replayed += 1;
+                    // Only advance checkpoint on success
+                    current_offset = next_offset;
                     checkpoint.offset = current_offset;
                     checkpoint.records_replayed += 1;
                     checkpoint.updated_at_ms = now_millis();
@@ -213,45 +215,54 @@ impl ReplayWorker {
                         );
                     }
                 }
+                Err(reason) if reason == "replay cancelled" => {
+                    // Cancellation during publish_with_retry — hard stop
+                    warn!("Replay: Cancelled during publish attempt");
+                    checkpoint.save(spool_path)?;
+                    return Err(ReplayError::Interrupted);
+                }
                 Err(reason) => {
+                    // Record failed after all retries — stop replay, do NOT
+                    // advance checkpoint past this record. It will be retried
+                    // on the next replay cycle.
                     error!(
                         subject = %record.subject,
                         reason = %reason,
-                        "Replay: Record skipped after max retries"
+                        "Replay: Record failed after max retries, stopping replay"
                     );
-                    skipped += 1;
-                    // Still advance offset so we don't retry this record forever
-                    checkpoint.offset = current_offset;
-                    checkpoint.updated_at_ms = now_millis();
-                    let _ = checkpoint.save(spool_path);
+                    failed += 1;
+                    // Save checkpoint at current position (before the failed record)
+                    checkpoint.save(spool_path)?;
+                    break;
                 }
             }
         }
 
-        let remaining = total - replayed - skipped;
-        let fully_drained = remaining == 0;
+        let remaining = total - replayed - failed;
+        // Only fully drained when ALL records succeeded and none failed
+        let fully_drained = failed == 0 && remaining == 0;
 
         if fully_drained {
-            // Clean up spool and checkpoint
-            spool2.clear()?;
+            // Clean up spool and checkpoint — safe because every record succeeded
+            let mut spool_cleanup = DiskSpool::open(self.spool_config.clone())?;
+            spool_cleanup.clear()?;
             ReplayCheckpoint::clear(spool_path)?;
             info!(
                 records_replayed = replayed,
-                records_skipped = skipped,
                 "Replay: Spool fully drained"
             );
         } else {
             info!(
                 records_replayed = replayed,
-                records_skipped = skipped,
+                records_failed = failed,
                 records_remaining = remaining,
-                "Replay: Partially completed"
+                "Replay: Partially completed, spool preserved for retry"
             );
         }
 
         Ok(ReplayResult {
             records_replayed: replayed,
-            records_skipped: skipped,
+            records_failed: failed,
             records_remaining: remaining,
             fully_drained,
         })
@@ -442,7 +453,7 @@ mod tests {
         let result = worker.run(&publisher, no_cancel()).await.unwrap();
 
         assert_eq!(result.records_replayed, 3);
-        assert_eq!(result.records_skipped, 0);
+        assert_eq!(result.records_failed, 0);
         assert!(result.fully_drained);
 
         let subjects = publisher.published_subjects().await;
@@ -452,10 +463,10 @@ mod tests {
         assert!(!spool_config.path.exists());
     }
 
-    // --- All records fail ---
+    // --- First record fails — replay stops, spool preserved ---
 
     #[tokio::test]
-    async fn replay_all_fail_skips_records() {
+    async fn replay_stops_on_first_failure_preserves_spool() {
         let dir = TempDir::new().unwrap();
         let spool_config = spool_with_records(&dir, 2);
 
@@ -468,9 +479,15 @@ mod tests {
         let worker = ReplayWorker::new(spool_config.clone(), replay_config);
         let result = worker.run(&FailPublisher, no_cancel()).await.unwrap();
 
+        // Replay stops at first failure, does NOT skip
         assert_eq!(result.records_replayed, 0);
-        assert_eq!(result.records_skipped, 2);
-        assert!(result.fully_drained); // remaining = total - replayed - skipped = 0
+        assert_eq!(result.records_failed, 1);
+        // The second record was never attempted
+        assert_eq!(result.records_remaining, 1);
+        // Spool is NOT drained because there are failures
+        assert!(!result.fully_drained);
+        // Spool file is preserved for retry
+        assert!(spool_config.path.exists());
     }
 
     // --- Retry then succeed ---
@@ -491,7 +508,7 @@ mod tests {
         let result = worker.run(&publisher, no_cancel()).await.unwrap();
 
         assert_eq!(result.records_replayed, 1);
-        assert_eq!(result.records_skipped, 0);
+        assert_eq!(result.records_failed, 0);
         assert!(result.fully_drained);
     }
 
@@ -526,7 +543,7 @@ mod tests {
     fn replay_result_fields() {
         let result = ReplayResult {
             records_replayed: 10,
-            records_skipped: 2,
+            records_failed: 2,
             records_remaining: 0,
             fully_drained: true,
         };
