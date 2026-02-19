@@ -3,9 +3,9 @@
 
 use crate::persistence::{PersistenceError, VmRecord, VmStatus};
 use feos_proto::vm_service::{VmConfig, VmState};
-use log::info;
 use prost::Message;
 use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
+use tracing::info;
 use uuid::Uuid;
 
 #[derive(Clone)]
@@ -167,7 +167,7 @@ impl VmRepository {
             .await?;
 
         if result.rows_affected() == 0 {
-            log::warn!("Attempted to delete VM {vm_id} from DB, but no record was found.");
+            tracing::warn!("Attempted to delete VM {vm_id} from DB, but no record was found.");
         }
 
         Ok(())

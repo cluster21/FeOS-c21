@@ -9,11 +9,13 @@ use feos_proto::image_service::{
     DeleteImageResponse, ImageInfo, ImageState, ImageStatusResponse, ListImagesResponse,
     PullImageResponse,
 };
-use log::{error, info, warn};
 use oci_distribution::{client::ClientConfig, manifest, secrets::RegistryAuth, Client, Reference};
 use std::collections::HashMap;
+#[cfg(feature = "otel")]
+use std::time::Instant;
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tonic::Status;
+use tracing::{error, info, warn};
 use uuid::Uuid;
 
 const SQUASHFS_MEDIA_TYPE: &str = "application/vnd.ironcore.image.squashfs.v1alpha1.squashfs";
@@ -27,6 +29,8 @@ pub struct Orchestrator {
     broadcast_tx: broadcast::Sender<ImageStateEvent>,
     filestore_tx: mpsc::Sender<FileCommand>,
     store: HashMap<String, ImageInfo>,
+    #[cfg(feature = "otel")]
+    workload_metrics: Option<feos_telemetry::metrics::workload::WorkloadMetrics>,
 }
 
 impl Orchestrator {
@@ -39,7 +43,18 @@ impl Orchestrator {
             broadcast_tx,
             filestore_tx,
             store: HashMap::new(),
+            #[cfg(feature = "otel")]
+            workload_metrics: None,
         }
+    }
+
+    /// Set workload metrics for the image service (called when otel is enabled).
+    #[cfg(feature = "otel")]
+    pub fn set_workload_metrics(
+        &mut self,
+        metrics: feos_telemetry::metrics::workload::WorkloadMetrics,
+    ) {
+        self.workload_metrics = Some(metrics);
     }
 
     pub fn get_command_sender(&self) -> mpsc::Sender<OrchestratorCommand> {
@@ -89,6 +104,11 @@ impl Orchestrator {
                     "Pull initiated".to_string(),
                 );
 
+                #[cfg(feature = "otel")]
+                if let Some(ref m) = self.workload_metrics {
+                    m.image_pulls_total.add(1, &[]);
+                }
+
                 let _ = responder.send(Ok(PullImageResponse {
                     image_uuid: image_uuid.clone(),
                 }));
@@ -97,6 +117,8 @@ impl Orchestrator {
                     self.command_tx.clone(),
                     image_uuid,
                     image_ref,
+                    #[cfg(feature = "otel")]
+                    self.workload_metrics.clone(),
                 ));
             }
             OrchestratorCommand::FinalizePull {
@@ -307,9 +329,29 @@ pub async fn pull_oci_image(
     command_tx: mpsc::Sender<OrchestratorCommand>,
     image_uuid: String,
     image_ref: String,
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) {
+    #[cfg(feature = "otel")]
+    let pull_started = Instant::now();
+
     match pull_oci_data(&image_ref).await {
         Ok(image_data) => {
+            #[cfg(feature = "otel")]
+            if let Some(ref m) = workload_metrics {
+                m.image_pull_duration
+                    .record(pull_started.elapsed().as_secs_f64() * 1000.0, &[]);
+
+                let layer_bytes: u64 = image_data
+                    .layers
+                    .iter()
+                    .map(|layer| layer.data.len() as u64)
+                    .sum();
+                let total_bytes = layer_bytes.saturating_add(image_data.config.len() as u64);
+                m.image_pull_bytes.add(total_bytes, &[]);
+            }
+
             let cmd = OrchestratorCommand::FinalizePull {
                 image_uuid,
                 image_ref,
@@ -320,6 +362,12 @@ pub async fn pull_oci_image(
             }
         }
         Err(e) => {
+            #[cfg(feature = "otel")]
+            if let Some(ref m) = workload_metrics {
+                m.image_pull_duration
+                    .record(pull_started.elapsed().as_secs_f64() * 1000.0, &[]);
+            }
+
             let cmd = OrchestratorCommand::FailPull {
                 image_uuid,
                 error: e,

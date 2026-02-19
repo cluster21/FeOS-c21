@@ -8,12 +8,12 @@ use feos_proto::image_service::{
     WatchImageStatusRequest,
 };
 use image_service::IMAGE_DIR;
-use log::info;
 use std::path::Path;
 use std::time::Duration;
 use tokio::time::timeout;
 use tokio_stream::StreamExt;
 use tonic::Status;
+use tracing::info;
 
 #[tokio::test]
 async fn test_image_lifecycle() -> Result<()> {

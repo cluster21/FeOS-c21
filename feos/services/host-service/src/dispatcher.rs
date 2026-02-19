@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::{worker, Command, RestartSignal};
-use feos_utils::feos_logger::LogHandle;
-use log::info;
+use feos_telemetry::log_handle::LogHandle;
 use tokio::sync::mpsc;
+use tracing::info;
 
 pub struct HostServiceDispatcher {
     rx: mpsc::Receiver<Command>,

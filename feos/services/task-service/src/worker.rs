@@ -4,12 +4,12 @@ use feos_proto::task_service::{
     CreateRequest, CreateResponse, DeleteRequest, DeleteResponse, KillRequest, KillResponse,
     StartRequest, StartResponse,
 };
-use log::{debug, error, info, warn};
 use nix::sys::wait::{waitpid, WaitStatus};
 use nix::unistd::Pid;
 use std::process::Stdio;
 use tokio::process::Command;
 use tokio::sync::{mpsc, oneshot};
+use tracing::{debug, error, info, warn};
 
 const YOUKI_BIN: &str = "youki";
 

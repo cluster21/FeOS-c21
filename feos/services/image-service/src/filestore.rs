@@ -4,7 +4,6 @@
 use crate::{FileCommand, ImageInfo, PulledImageData, IMAGE_DIR};
 use feos_proto::image_service::ImageState;
 use flate2::read::GzDecoder;
-use log::{error, info, warn};
 use oci_distribution::manifest;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -12,6 +11,7 @@ use std::io::Cursor;
 use std::path::Path;
 use tar::Archive;
 use tokio::{fs, sync::mpsc};
+use tracing::{error, info, warn};
 
 const INITRAMFS_MEDIA_TYPE: &str = "application/vnd.ironcore.image.initramfs.v1alpha1.initramfs";
 const VMLINUZ_MEDIA_TYPE: &str = "application/vnd.ironcore.image.vmlinuz.v1alpha1.vmlinuz";

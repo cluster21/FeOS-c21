@@ -1,9 +1,9 @@
 use crate::error::TaskError;
 use crate::worker;
 use crate::{Command, Container, Event, Status, WaitResponse};
-use log::{info, warn};
 use std::collections::HashMap;
 use tokio::sync::mpsc;
+use tracing::{info, warn};
 
 pub struct Dispatcher {
     cmd_rx: mpsc::Receiver<Command>,

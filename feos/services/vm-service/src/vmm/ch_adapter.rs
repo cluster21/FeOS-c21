@@ -19,7 +19,6 @@ use feos_proto::vm_service::{
 };
 use hyper_util::client::legacy::Client;
 use hyperlocal::{UnixClientExt, UnixConnector, Uri as HyperlocalUri};
-use log::{error, info, warn};
 use nix::sys::signal::{kill, Signal};
 use nix::unistd::{self, Pid};
 use std::io;
@@ -28,6 +27,7 @@ use std::sync::Arc;
 use tokio::process::Command as TokioCommand;
 use tokio::sync::{broadcast, mpsc};
 use tokio::time::{self, timeout, Duration};
+use tracing::{error, info, warn};
 use uuid::Uuid;
 
 #[derive(Debug)]
@@ -327,7 +327,7 @@ impl Hypervisor for CloudHypervisorAdapter {
         loop {
             tokio::select! {
                 _ = interval.tick() => {
-                    log::debug!("CloudHypervisorAdapter ({vm_id}): Performing healthcheck ping.");
+                    tracing::debug!("CloudHypervisorAdapter ({vm_id}): Performing healthcheck ping.");
                     let req = PingVmRequest {
                         vm_id: vm_id.clone(),
                     };
@@ -347,7 +347,7 @@ impl Hypervisor for CloudHypervisorAdapter {
                         .await;
                         break;
                     } else {
-                        log::debug!("CloudHypervisorAdapter ({vm_id}): Healthcheck ping successful.");
+                        tracing::debug!("CloudHypervisorAdapter ({vm_id}): Healthcheck ping successful.");
                     }
                 }
                 Ok(cancelled_vm_id) = cancel_bus.recv() => {

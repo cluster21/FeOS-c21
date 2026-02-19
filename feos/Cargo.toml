@@ -22,14 +22,14 @@ image-service = { path = "services/image-service" }
 task-service = { path = "services/task-service" }
 container-service = { path = "services/container-service" }
 feos-proto = { workspace = true }
+feos-telemetry = { workspace = true }
 
 # Workspace dependencies
 tokio = { workspace = true }
 tokio-stream = { workspace = true }
 tonic = { workspace = true }
 anyhow = { workspace = true }
-log = { workspace = true }
-env_logger = { workspace = true }
+tracing = { workspace = true }
 nix = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 dotenvy = { workspace = true }
@@ -43,7 +43,6 @@ dhcproto = { workspace = true }
 socket2 = { workspace = true }
 futures = { workspace = true }
 chrono = { workspace = true }
-termcolor = { workspace = true }
 
 [dev-dependencies]
 feos-utils = { path = "utils" }
@@ -54,8 +53,6 @@ anyhow = { workspace = true }
 nix = { workspace = true }
 tokio = { workspace = true }
 tonic = { workspace = true }
-log = { workspace = true }
-env_logger = { workspace = true }
 tokio-stream = { workspace = true }
 prost = { workspace = true }
 hyper-util = { workspace = true }
@@ -64,4 +61,7 @@ tower = { workspace = true }
 tempfile = { workspace = true }
 
 [features]
+default = []
 git-version = ["feos-utils/git-version"]
+otel = ["feos-telemetry/otel", "vm-service/otel", "container-service/otel", "image-service/otel"]
+otlp = ["otel", "feos-telemetry/otlp"]

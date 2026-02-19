@@ -9,9 +9,9 @@ use feos_proto::container_service::{
     ContainerConfig, ContainerState, CreateContainerRequest, DeleteContainerRequest,
     GetContainerRequest, StartContainerRequest, StopContainerRequest,
 };
-use log::info;
 use std::time::Duration;
 use tokio::time::timeout;
+use tracing::info;
 
 async fn wait_for_container_state(
     client: &mut feos_proto::container_service::container_service_client::ContainerServiceClient<

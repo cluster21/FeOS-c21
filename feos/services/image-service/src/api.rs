@@ -7,11 +7,11 @@ use feos_proto::image_service::{
     ImageStatusResponse, ListImagesRequest, ListImagesResponse, PullImageRequest,
     PullImageResponse, WatchImageStatusRequest,
 };
-use log::info;
 use std::pin::Pin;
 use tokio::sync::{mpsc, oneshot};
 use tokio_stream::{wrappers::ReceiverStream, Stream};
 use tonic::{Request, Response, Status};
+use tracing::info;
 
 pub struct ImageApiHandler {
     dispatcher_tx: mpsc::Sender<Command>,

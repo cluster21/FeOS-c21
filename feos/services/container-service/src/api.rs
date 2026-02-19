@@ -9,11 +9,11 @@ use feos_proto::container_service::{
     LogEntry, StartContainerRequest, StartContainerResponse, StopContainerRequest,
     StopContainerResponse, StreamContainerEventsRequest, StreamContainerLogsRequest,
 };
-use log::info;
 use std::pin::Pin;
 use tokio::sync::{mpsc, oneshot};
 use tokio_stream::Stream;
 use tonic::{Request, Response, Status};
+use tracing::info;
 
 pub struct ContainerApiHandler {
     dispatcher_tx: mpsc::Sender<Command>,

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::{Command, OrchestratorCommand};
-use log::info;
 use tokio::sync::mpsc;
+use tracing::info;
 
 pub struct ImageServiceDispatcher {
     command_rx: mpsc::Receiver<Command>,
@@ -53,7 +53,7 @@ impl ImageServiceDispatcher {
         };
 
         if self.orchestrator_tx.send(orchestrator_cmd).await.is_err() {
-            log::error!("GrpcDispatcher: Failed to send command to Orchestrator. The actor may have shut down.");
+            tracing::error!("GrpcDispatcher: Failed to send command to Orchestrator. The actor may have shut down.");
         }
     }
 }

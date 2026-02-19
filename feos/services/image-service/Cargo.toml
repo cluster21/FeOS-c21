@@ -14,7 +14,7 @@ tokio-stream = { workspace = true }
 tonic = { workspace = true }
 anyhow = { workspace = true }
 uuid = { workspace = true }
-log = { workspace = true }
+tracing = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 prost = { workspace = true }
@@ -22,3 +22,8 @@ prost-types = { workspace = true }
 thiserror = { workspace = true }
 tar = "0.4"
 flate2 = "1.0"
+feos-telemetry = { workspace = true, optional = true }
+
+[features]
+default = []
+otel = ["feos-telemetry/otel"]

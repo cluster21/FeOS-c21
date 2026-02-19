@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2023 SAP SE or an SAP affiliate company and IronCore contributors
 // SPDX-License-Identifier: Apache-2.0
 
-use log::info;
 use nix::errno::Errno;
 use nix::sys::sysinfo::sysinfo;
 use nix::unistd::sysconf;
@@ -9,6 +8,7 @@ use nix::unistd::SysconfVar;
 use std::fs;
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;
+use tracing::info;
 
 #[derive(Default)]
 pub struct HostInfo {

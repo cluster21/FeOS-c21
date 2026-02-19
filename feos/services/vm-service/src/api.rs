@@ -11,11 +11,11 @@ use feos_proto::vm_service::{
     StartVmRequest, StartVmResponse, StreamVmConsoleRequest, StreamVmConsoleResponse,
     StreamVmEventsRequest, VmEvent, VmInfo,
 };
-use log::info;
 use std::pin::Pin;
 use tokio::sync::{mpsc, oneshot};
 use tokio_stream::{wrappers::ReceiverStream, Stream};
 use tonic::{Request, Response, Status, Streaming};
+use tracing::info;
 
 pub struct VmApiHandler {
     dispatcher_tx: mpsc::Sender<Command>,
