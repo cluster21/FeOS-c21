@@ -117,7 +117,7 @@ pub async fn broadcast_state_change_event(
         .await
         .is_err()
     {
-        log::warn!("Failed to broadcast event for VM '{vm_id}': channel closed.");
+        tracing::warn!("Failed to broadcast event for VM '{vm_id}': channel closed.");
     }
 }
 

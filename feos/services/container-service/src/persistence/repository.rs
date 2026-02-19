@@ -3,9 +3,9 @@
 
 use crate::persistence::{ContainerRecord, ContainerStatus, PersistenceError};
 use feos_proto::container_service::{ContainerConfig, ContainerState};
-use log::info;
 use prost::Message;
 use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
+use tracing::info;
 use uuid::Uuid;
 
 #[derive(Clone)]
@@ -182,7 +182,7 @@ impl ContainerRepository {
             .await?;
 
         if result.rows_affected() == 0 {
-            log::warn!(
+            tracing::warn!(
                 "Attempted to delete container {container_id} from DB, but no record was found."
             );
         }

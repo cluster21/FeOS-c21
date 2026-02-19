@@ -6,13 +6,13 @@ use feos_proto::host_service::{
     CpuInfo, GetCpuInfoResponse, GetNetworkInfoResponse, GetVersionInfoResponse, HostnameResponse,
     MemInfo, MemoryResponse, NetDev,
 };
-use log::{error, info, warn};
 use nix::unistd;
 use std::collections::HashMap;
 use std::path::Path;
 use tokio::fs::{self, File};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::oneshot;
+use tracing::{error, info, warn};
 
 pub async fn handle_hostname(responder: oneshot::Sender<Result<HostnameResponse, HostError>>) {
     info!("HostWorker: Processing Hostname request.");

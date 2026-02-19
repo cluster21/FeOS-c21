@@ -5,13 +5,13 @@ use feos_proto::task_service::{
     task_service_client::TaskServiceClient, CreateRequest, DeleteRequest, KillRequest, StartRequest,
 };
 use hyper_util::rt::TokioIo;
-use log::info;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use task_service::TASK_SERVICE_SOCKET;
 use tokio::fs;
 use tonic::transport::{Channel, Endpoint, Uri};
 use tower::service_fn;
+use tracing::info;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdapterError {

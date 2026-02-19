@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2023 SAP SE or an SAP affiliate company and IronCore contributors
 // SPDX-License-Identifier: Apache-2.0
 
-use log::{info, warn};
 use nix::mount::{mount, MsFlags};
 use std::io;
 use tokio::fs;
+use tracing::{info, warn};
 
 const HUGEPAGE_FS_TYPE: &[u8] = b"hugetlbfs";
 const HUGEPAGE_MOUNT_POINT: &str = "/dev/hugepages";

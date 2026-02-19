@@ -3,10 +3,10 @@
 
 use crate::error::HostError;
 use feos_proto::host_service::{CpuTime, GetKernelStatsResponse, KernelStats};
-use log::{error, info, warn};
 use tokio::fs::File;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::oneshot;
+use tracing::{error, info, warn};
 
 /// Parse a single CPU line from /proc/stat
 /// Format: cpu<N>  user nice system idle iowait irq softirq steal guest guest_nice

@@ -16,10 +16,10 @@ use crate::{
     worker, Command, VmEventWrapper,
 };
 use feos_proto::vm_service::{VmState, VmStateChangedEvent};
-use log::{debug, error, info};
 use prost::Message;
 use std::sync::Arc;
 use tokio::sync::{broadcast, mpsc};
+use tracing::{debug, error, info};
 use uuid::Uuid;
 
 pub struct VmServiceDispatcher {
@@ -30,6 +30,8 @@ pub struct VmServiceDispatcher {
     hypervisor: Arc<dyn Hypervisor>,
     repository: VmRepository,
     healthcheck_cancel_bus: broadcast::Sender<Uuid>,
+    #[cfg(feature = "otel")]
+    workload_metrics: Option<feos_telemetry::metrics::workload::WorkloadMetrics>,
 }
 
 impl VmServiceDispatcher {
@@ -49,7 +51,18 @@ impl VmServiceDispatcher {
             hypervisor,
             repository,
             healthcheck_cancel_bus,
+            #[cfg(feature = "otel")]
+            workload_metrics: None,
         })
+    }
+
+    /// Set workload metrics for the VM service (called when otel is enabled).
+    #[cfg(feature = "otel")]
+    pub fn set_workload_metrics(
+        &mut self,
+        metrics: feos_telemetry::metrics::workload::WorkloadMetrics,
+    ) {
+        self.workload_metrics = Some(metrics);
     }
 
     pub async fn run(mut self) {
@@ -72,10 +85,27 @@ impl VmServiceDispatcher {
 
                     match cmd {
                         Command::CreateVm(req, responder) => {
+                            #[cfg(feature = "otel")]
+                            if let Some(ref m) = self.workload_metrics {
+                                m.vm_created_total.add(1, &[]);
+                                m.vm_active.add(1, &[]);
+                            }
                             handle_create_vm_command(&self.repository, req, responder, hypervisor, event_bus_tx).await;
                         }
                         Command::StartVm(req, responder) => {
-                            handle_start_vm_command(&self.repository, req, responder, hypervisor, event_bus_tx, &self.healthcheck_cancel_bus).await;
+                            #[cfg(feature = "otel")]
+                            let metrics = self.workload_metrics.clone();
+                            handle_start_vm_command(
+                                &self.repository,
+                                req,
+                                responder,
+                                hypervisor,
+                                event_bus_tx,
+                                &self.healthcheck_cancel_bus,
+                                #[cfg(feature = "otel")]
+                                metrics,
+                            )
+                            .await;
                         }
                         Command::GetVm(req, responder) => {
                             handle_get_vm_command(&self.repository, req, responder).await;
@@ -84,6 +114,10 @@ impl VmServiceDispatcher {
                             handle_stream_vm_events_command(&self.repository, req, stream_tx, status_channel_tx).await;
                         }
                         Command::DeleteVm(req, responder) => {
+                            #[cfg(feature = "otel")]
+                            if let Some(ref m) = self.workload_metrics {
+                                m.vm_active.add(-1, &[]);
+                            }
                             handle_delete_vm_command(&self.repository, &self.healthcheck_cancel_bus, req, responder, hypervisor, event_bus_tx).await;
                         }
                         Command::StreamVmConsole(input_stream, output_tx) => {
@@ -202,6 +236,10 @@ impl VmServiceDispatcher {
                     .await
                 {
                     Ok(true) => {
+                        #[cfg(feature = "otel")]
+                        if let Some(ref m) = self.workload_metrics {
+                            m.vm_state_transitions.add(1, &[]);
+                        }
                         if let Err(e) = self.status_channel_tx.send(event_to_forward) {
                             debug!(
                                 "VmDispatcher: Failed to forward successful VM status event for {vm_id}: {e}"

@@ -1,0 +1,48 @@
+[package]
+name = "feos-telemetry"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tracing-core = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+nu-ansi-term = { workspace = true }
+toml = { workspace = true }
+
+# OTel dependencies (feature-gated)
+opentelemetry = { workspace = true, optional = true }
+opentelemetry_sdk = { workspace = true, optional = true }
+opentelemetry-appender-tracing = { workspace = true, optional = true }
+opentelemetry-stdout = { workspace = true, optional = true }
+tracing-opentelemetry = { workspace = true, optional = true }
+nix = { workspace = true, optional = true }
+tower = { workspace = true, optional = true }
+http = { workspace = true, optional = true }
+
+# OTLP exporter (feature-gated)
+opentelemetry-otlp = { workspace = true, optional = true }
+
+[features]
+default = []
+otel = [
+    "dep:opentelemetry",
+    "dep:opentelemetry_sdk",
+    "dep:opentelemetry-appender-tracing",
+    "dep:opentelemetry-stdout",
+    "dep:tracing-opentelemetry",
+    "dep:nix",
+    "dep:tower",
+    "dep:http",
+]
+otlp = [
+    "otel",
+    "dep:opentelemetry-otlp",
+]

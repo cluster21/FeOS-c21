@@ -3,12 +3,12 @@
 
 use anyhow::Result;
 use feos_proto::vm_service::{VmEvent, VmState, VmStateChangedEvent};
-use log::{error, info, warn};
 use nix::sys::signal::{kill, Signal};
 use nix::unistd::Pid;
 use prost::Message;
 use std::path::Path;
 use tokio_stream::StreamExt;
+use tracing::{error, info, warn};
 use vm_service::VM_API_SOCKET_DIR;
 
 pub struct VmGuard {

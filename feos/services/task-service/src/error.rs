@@ -34,7 +34,7 @@ impl From<std::io::Error> for TaskError {
 
 impl From<TaskError> for Status {
     fn from(err: TaskError) -> Self {
-        log::error!("Task service error: {err}");
+        tracing::error!("Task service error: {err}");
         match err {
             TaskError::ContainerNotFound(id) => Status::not_found(id),
             TaskError::ContainerAlreadyExists(id) => Status::already_exists(id),

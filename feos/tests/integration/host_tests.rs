@@ -6,10 +6,10 @@ use anyhow::{Context, Result};
 use feos_proto::host_service::{
     GetCpuInfoRequest, GetNetworkInfoRequest, HostnameRequest, MemoryRequest,
 };
-use log::info;
 use nix::unistd;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use tracing::info;
 
 #[tokio::test]
 async fn test_hostname_retrieval() -> Result<()> {
