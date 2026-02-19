@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package feos.nats.control.v1;
+
+option go_package = "github.com/ironcore-dev/feos/go/feos-go/gen/feos/nats/control/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// Request envelope carrying transport metadata and serialized gRPC request payload.
+message ControlRequestEnvelope {
+  // Stable identity for retries and duplicate suppression.
+  string request_id = 1;
+
+  // Correlation ID for traceability across control and telemetry paths.
+  string correlation_id = 2;
+
+  // Fully-qualified service and method names from existing gRPC contracts.
+  string grpc_service = 3;
+  string grpc_method = 4;
+
+  // Deadline from caller; 0 means default server timeout.
+  int64 deadline_unix_ms = 5;
+
+  // Authenticated principal identity (required in phase 1).
+  string principal_id = 6;
+
+  // Serialized protobuf payload using existing request type from proto/v1/*.proto.
+  bytes payload = 7;
+
+  // Optional transport-level metadata. Business payload fields must not be duplicated here.
+  map<string, string> metadata = 8;
+
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message ControlResponseEnvelope {
+  string request_id = 1;
+  string correlation_id = 2;
+  ResponseStatus status = 3;
+
+  // Populated when status indicates failure.
+  string error_code = 4;
+  string error_message = 5;
+
+  // Serialized protobuf payload using existing response type from proto/v1/*.proto.
+  bytes payload = 6;
+
+  // True when request was accepted as duplicate and prior result was returned.
+  bool duplicate_suppressed = 7;
+
+  google.protobuf.Timestamp responded_at = 8;
+}
+
+enum ResponseStatus {
+  RESPONSE_STATUS_UNSPECIFIED = 0;
+  RESPONSE_STATUS_OK = 1;
+  RESPONSE_STATUS_INVALID_REQUEST = 2;
+  RESPONSE_STATUS_UNAUTHENTICATED = 3;
+  RESPONSE_STATUS_TIMEOUT = 4;
+  RESPONSE_STATUS_TRANSPORT_UNAVAILABLE = 5;
+  RESPONSE_STATUS_INTERNAL_ERROR = 6;
+}

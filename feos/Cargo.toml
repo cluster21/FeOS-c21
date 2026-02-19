@@ -23,6 +23,7 @@ task-service = { path = "services/task-service" }
 container-service = { path = "services/container-service" }
 feos-proto = { workspace = true }
 feos-telemetry = { workspace = true }
+feos-nats = { workspace = true, optional = true }
 
 # Workspace dependencies
 tokio = { workspace = true }
@@ -65,3 +66,4 @@ default = []
 git-version = ["feos-utils/git-version"]
 otel = ["feos-telemetry/otel", "vm-service/otel", "container-service/otel", "image-service/otel"]
 otlp = ["otel", "feos-telemetry/otlp"]
+nats = ["dep:feos-nats", "feos-proto/nats"]

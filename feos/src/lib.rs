@@ -3,6 +3,9 @@
 
 mod setup;
 
+#[cfg(feature = "nats")]
+mod nats_dispatch;
+
 use anyhow::Result;
 use host_service::RestartSignal;
 use image_service::IMAGE_SERVICE_SOCKET;
@@ -54,26 +57,69 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
         .metrics_catalog()
         .map(|catalog| catalog.workload.clone());
 
-    let vm_service = initialize_vm_service(
+    let (vm_service, _vm_cmd_tx) = initialize_vm_service(
         &vm_db_url,
         #[cfg(feature = "otel")]
         workload_metrics.clone(),
     )
     .await?;
-    let container_service = initialize_container_service(
+    let (container_service, _container_cmd_tx) = initialize_container_service(
         #[cfg(feature = "otel")]
         workload_metrics.clone(),
     )
     .await?;
 
-    let host_service = initialize_host_service(restart_tx.clone(), log_handle, ntp_servers);
+    let (host_service, _host_cmd_tx) = initialize_host_service(restart_tx.clone(), log_handle, ntp_servers);
 
-    let image_service = initialize_image_service(
+    let (image_service, _image_cmd_tx) = initialize_image_service(
         #[cfg(feature = "otel")]
         workload_metrics,
     )
     .await?;
-    let task_service = initialize_task_service().await?;
+    let (task_service, _task_cmd_tx) = initialize_task_service().await?;
+
+    // NATS transport: no-op when feature disabled or config disabled.
+    // When enabled, connects to NATS, provisions JetStream streams, starts
+    // the control ingress pipeline, replay watcher, and telemetry publishers.
+    // Connection failures are logged but do not block gRPC startup (EC-001).
+    #[cfg(feature = "nats")]
+    let nats_adapter = {
+        let nats_config = feos_nats::config::NatsTransportConfig::default();
+        match feos_nats::NatsAdapter::try_init(nats_config).await {
+            Some(mut adapter) => {
+                // Build the dispatch registry with all service adapters (WP05).
+                let channels = nats_dispatch::ServiceChannels {
+                    vm_tx: _vm_cmd_tx,
+                    container_tx: _container_cmd_tx,
+                    host_tx: _host_cmd_tx,
+                    image_tx: _image_cmd_tx,
+                    task_tx: _task_cmd_tx,
+                };
+                let dispatcher = nats_dispatch::build_dispatcher(&channels);
+
+                // Start the control ingress pipeline with the fully populated dispatcher.
+                adapter.start_ingress(std::sync::Arc::new(dispatcher));
+
+                // Start replay watcher for offline spool recovery (WP06/WP08).
+                adapter.start_replay_watcher();
+
+                // Log telemetry publisher readiness (WP07/WP08).
+                if adapter.log_publisher().is_some() {
+                    info!("Main: NATS log publisher ready");
+                }
+                if adapter.metric_publisher().is_some() {
+                    info!("Main: NATS metric publisher ready");
+                }
+
+                info!("Main: NATS transport adapter fully initialized (control, telemetry, replay).");
+                Some(adapter)
+            }
+            None => {
+                // Disabled or failed — already logged inside try_init
+                None
+            }
+        }
+    };
 
     let tcp_addr = "[::]:1337".parse().unwrap();
 
@@ -179,6 +225,12 @@ pub async fn run_server(restarted_after_upgrade: bool) -> Result<()> {
             }
         }
     };
+
+    // Gracefully shut down NATS adapter (abort tasks, flush, log completion).
+    #[cfg(feature = "nats")]
+    if let Some(adapter) = nats_adapter {
+        adapter.shutdown().await;
+    }
 
     Ok(())
 }

@@ -22,3 +22,8 @@
 .amazonq/
 .github/copilot/
 .kittify/.dashboard
+
+# Excluded via sparse-checkout
+# Block WP status files (managed in planning branch, prevents merge conflicts)
+# Research artifacts in kitty-specs/**/research/ are allowed
+kitty-specs/**/tasks/*.md

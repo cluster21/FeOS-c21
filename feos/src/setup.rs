@@ -49,7 +49,7 @@ pub(crate) async fn initialize_vm_service(
     #[cfg(feature = "otel")] workload_metrics: Option<
         feos_telemetry::metrics::workload::WorkloadMetrics,
     >,
-) -> Result<VmServiceServer<VmApiHandler>> {
+) -> Result<(VmServiceServer<VmApiHandler>, mpsc::Sender<VmCommand>)> {
     info!(
         path = VM_API_SOCKET_DIR,
         "Ensuring VM socket directory exists"
@@ -74,18 +74,19 @@ pub(crate) async fn initialize_vm_service(
     tokio::spawn(async move {
         vm_dispatcher.run().await;
     });
+    let vm_cmd_tx = vm_tx.clone();
     let vm_api_handler = VmApiHandler::new(vm_tx);
     let vm_service = VmServiceServer::new(vm_api_handler);
     info!("Main: VM Service is configured.");
 
-    Ok(vm_service)
+    Ok((vm_service, vm_cmd_tx))
 }
 
 pub(crate) async fn initialize_container_service(
     #[cfg(feature = "otel")] workload_metrics: Option<
         feos_telemetry::metrics::workload::WorkloadMetrics,
     >,
-) -> Result<ContainerServiceServer<ContainerApiHandler>> {
+) -> Result<(ContainerServiceServer<ContainerApiHandler>, mpsc::Sender<ContainerCommand>)> {
     info!("Main: Initializing Container Service...");
 
     let db_url = env::var("CONTAINER_DATABASE_URL").unwrap_or_else(|_| {
@@ -112,18 +113,19 @@ pub(crate) async fn initialize_container_service(
     tokio::spawn(async move {
         container_dispatcher.run().await;
     });
+    let container_cmd_tx = container_tx.clone();
     let container_api_handler = ContainerApiHandler::new(container_tx);
     let container_service = ContainerServiceServer::new(container_api_handler);
     info!("Main: Container Service is configured.");
 
-    Ok(container_service)
+    Ok((container_service, container_cmd_tx))
 }
 
 pub(crate) fn initialize_host_service(
     restart_tx: mpsc::Sender<RestartSignal>,
     log_handle: feos_telemetry::log_handle::LogHandle,
     ntp_servers: Vec<Ipv6Addr>,
-) -> HostServiceServer<HostApiHandler> {
+) -> (HostServiceServer<HostApiHandler>, mpsc::Sender<HostCommand>) {
     let (host_tx, host_rx) = mpsc::channel::<HostCommand>(32);
     let host_dispatcher = HostServiceDispatcher::new(host_rx, restart_tx, log_handle);
     tokio::spawn(async move {
@@ -135,18 +137,19 @@ pub(crate) fn initialize_host_service(
         time_worker.run().await;
     });
 
+    let host_cmd_tx = host_tx.clone();
     let host_api_handler = HostApiHandler::new(host_tx);
     let host_service = HostServiceServer::new(host_api_handler);
     info!("Main: Host Service is configured.");
 
-    host_service
+    (host_service, host_cmd_tx)
 }
 
 pub(crate) async fn initialize_image_service(
     #[cfg(feature = "otel")] workload_metrics: Option<
         feos_telemetry::metrics::workload::WorkloadMetrics,
     >,
-) -> Result<ImageServiceServer<ImageApiHandler>> {
+) -> Result<(ImageServiceServer<ImageApiHandler>, mpsc::Sender<image_service::Command>)> {
     info!("Main: Ensuring image directory '{IMAGE_DIR}' exists...");
     fs::create_dir_all(IMAGE_DIR).await?;
     info!("Main: Directory check complete. Path '{IMAGE_DIR}' is ready.");
@@ -177,14 +180,15 @@ pub(crate) async fn initialize_image_service(
     });
     info!("Main: gRPC Dispatcher for Image Service has been started.");
 
+    let image_cmd_tx = grpc_dispatcher_tx.clone();
     let image_api_handler = ImageApiHandler::new(grpc_dispatcher_tx);
     let image_service = ImageServiceServer::new(image_api_handler);
     info!("Main: Image Service is configured.");
 
-    Ok(image_service)
+    Ok((image_service, image_cmd_tx))
 }
 
-pub(crate) async fn initialize_task_service() -> Result<TaskServiceServer<TaskApiHandler>> {
+pub(crate) async fn initialize_task_service() -> Result<(TaskServiceServer<TaskApiHandler>, mpsc::Sender<TaskCommand>)> {
     info!("Main: Starting Task Service...");
 
     let (dispatcher_tx, dispatcher_rx) = mpsc::channel::<TaskCommand>(32);
@@ -194,11 +198,12 @@ pub(crate) async fn initialize_task_service() -> Result<TaskServiceServer<TaskAp
     });
     info!("Main: Task Service Dispatcher started.");
 
+    let task_cmd_tx = dispatcher_tx.clone();
     let task_api_handler = TaskApiHandler::new(dispatcher_tx);
     let task_service = TaskServiceServer::new(task_api_handler);
     info!("Main: Task Service is configured.");
 
-    Ok(task_service)
+    Ok((task_service, task_cmd_tx))
 }
 
 pub(crate) async fn perform_first_boot_initialization() -> Result<Vec<Ipv6Addr>> {
