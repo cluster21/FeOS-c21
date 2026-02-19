@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package feos.nats.control.v1;
+
+option go_package = "github.com/ironcore-dev/feos/go/feos-go/gen/feos/nats/control/v1";
+
+// ControlEnvelope wraps a serialized gRPC request for transport over NATS.
+// Published to: {prefix}.{node_id}.control.{service}.{rpc}
+// The NATS reply subject receives a ControlResponse or StreamSetupResponse.
+message ControlEnvelope {
+  // UUID for deduplication and audit correlation. Required for mutating RPCs.
+  string correlation_id = 1;
+
+  // Target service: "vm", "container", "host", "image".
+  string service = 2;
+
+  // Target RPC name in snake_case (e.g., "create_vm", "list_containers").
+  string rpc = 3;
+
+  // Caller identity for authorization. Required when authz mode != disabled.
+  string principal_id = 4;
+
+  // Caller group memberships for policy evaluation.
+  repeated string groups = 5;
+
+  // Request timeout in milliseconds. 0 = server default (30s).
+  uint64 deadline_ms = 6;
+
+  // Serialized protobuf request message (e.g., CreateVmRequest bytes).
+  bytes payload = 7;
+}
+
+// ControlResponse is the reply for unary gRPC RPCs invoked over NATS.
+message ControlResponse {
+  // Echoes the request correlation_id.
+  string correlation_id = 1;
+
+  // Operation result status.
+  ControlStatus status = 2;
+
+  // Error details if status != OK.
+  string error_message = 3;
+
+  // Serialized protobuf response message (e.g., CreateVmResponse bytes).
+  // Empty when status != OK.
+  bytes payload = 4;
+}
+
+// StreamSetupResponse is the reply for server-streaming RPCs.
+// Instead of returning the streamed data directly, it provides an ephemeral
+// NATS subject that the client subscribes to for receiving streamed items.
+message StreamSetupResponse {
+  // Echoes the request correlation_id.
+  string correlation_id = 1;
+
+  // Ephemeral NATS subject for receiving streamed items.
+  // Format: {prefix}.{node_id}.stream.{correlation_id}
+  // Client MUST subscribe to this subject before sending the initial request
+  // (or accept potential early message loss).
+  string stream_subject = 2;
+
+  // Setup result status.
+  ControlStatus status = 3;
+
+  // Error details if status != OK.
+  string error_message = 4;
+}
+
+// StreamItem is published to the ephemeral stream_subject for each item
+// in a server-streaming RPC.
+message StreamItem {
+  // Monotonic sequence number within this stream instance (starts at 1).
+  uint64 sequence = 1;
+
+  // Serialized protobuf response message (e.g., VmEvent, LogEntry bytes).
+  bytes payload = 2;
+
+  // True if this is the final message (stream completed successfully).
+  bool is_final = 3;
+
+  // Set if the stream terminated with an error.
+  string error_message = 4;
+}
+
+enum ControlStatus {
+  CONTROL_STATUS_UNSPECIFIED = 0;
+  // Request processed successfully.
+  OK = 1;
+  // Request failed due to a server-side error.
+  ERROR = 2;
+  // Authorization check failed.
+  UNAUTHORIZED = 3;
+  // Target service or RPC not found.
+  NOT_FOUND = 4;
+  // Request processing exceeded the deadline.
+  TIMEOUT = 5;
+  // Response exceeds NATS message size limit.
+  PAYLOAD_TOO_LARGE = 6;
+  // Request envelope is malformed or missing required fields.
+  BAD_REQUEST = 7;
+}

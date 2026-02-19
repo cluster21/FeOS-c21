@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package feos.nats.telemetry.v1;
+
+option go_package = "github.com/ironcore-dev/feos/go/feos-go/gen/feos/nats/telemetry/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// TelemetryEvent is the canonical envelope for all telemetry published over NATS.
+// Published to subjects: {prefix}.{node_id}.telemetry.{kind-specific-suffix}
+message TelemetryEvent {
+  // UUID v4, unique per event.
+  string event_id = 1;
+
+  // The kind of telemetry event.
+  TelemetryEventKind kind = 2;
+
+  // Source node identifier (from config node_id).
+  string node_id = 3;
+
+  // When the event occurred.
+  google.protobuf.Timestamp timestamp = 4;
+
+  // Originating service: "vm", "container", "host", "image", "feos" (for system-level).
+  string service_name = 5;
+
+  // Resource identifier: VM ID, container ID, or empty for system events.
+  string resource_id = 6;
+
+  // Correlation ID linking related events across request/lifecycle chains.
+  string correlation_id = 7;
+
+  // OpenTelemetry semantic convention key-value attributes.
+  // Always includes: service.name, service.version, service.instance.id, host.name
+  // Plus kind-specific attributes (see data-model.md).
+  map<string, string> attributes = 8;
+
+  // Kind-specific payload.
+  oneof extension_payload {
+    LogPayload log = 10;
+    LifecyclePayload lifecycle = 11;
+    AuditPayload audit = 12;
+    HealthPayload health = 13;
+    BufferOverflowPayload buffer_overflow = 14;
+  }
+}
+
+enum TelemetryEventKind {
+  TELEMETRY_EVENT_KIND_UNSPECIFIED = 0;
+  LOG = 1;
+  LIFECYCLE = 2;
+  AUDIT = 3;
+  HEALTH = 4;
+  BUFFER_OVERFLOW = 5;
+}
+
+// Log output from feos_logger.
+// Published to: {prefix}.{node_id}.telemetry.logs
+message LogPayload {
+  // Log level: ERROR, WARN, INFO, DEBUG, TRACE
+  string level = 1;
+  // Logger target (Rust module path).
+  string target = 2;
+  // Log message text.
+  string body = 3;
+  // Monotonic sequence number from feos_logger.
+  uint64 seq = 4;
+}
+
+// VM or container state transition.
+// Published to: {prefix}.{node_id}.telemetry.lifecycle.vm.{entity_id}
+//           or: {prefix}.{node_id}.telemetry.lifecycle.container.{entity_id}
+message LifecyclePayload {
+  // "vm" or "container"
+  string entity_type = 1;
+  // VM ID or container ID.
+  string entity_id = 2;
+  // State before transition (e.g., "CREATED", "RUNNING").
+  string previous_state = 3;
+  // State after transition.
+  string current_state = 4;
+  // Human-readable reason for the transition.
+  string reason = 5;
+}
+
+// gRPC request audit trail.
+// Published to: {prefix}.{node_id}.telemetry.audit
+message AuditPayload {
+  // Target service name (vm, container, host, image).
+  string service = 1;
+  // RPC method name (e.g., "CreateVm", "ListContainers").
+  string rpc = 2;
+  // Caller identity (from gRPC metadata or NATS envelope).
+  string principal_id = 3;
+  // Request source: "grpc" or "nats".
+  string source = 4;
+  // Request correlation ID.
+  string correlation_id = 5;
+  // Outcome: "success", "error", "denied".
+  string outcome = 6;
+  // Error details if outcome != "success".
+  string error_message = 7;
+  // Request processing time in milliseconds.
+  uint64 duration_ms = 8;
+}
+
+// NATS backend connectivity state change.
+// Published to: {prefix}.{node_id}.telemetry.health
+message HealthPayload {
+  // CONNECTED, DISCONNECTED, RECONNECTING
+  string state = 1;
+  // Human-readable detail.
+  string detail = 2;
+  // Number of reconnection attempts in current outage.
+  uint32 retry_count = 3;
+}
+
+// Replay buffer overflow notification.
+// Published to: {prefix}.{node_id}.telemetry.health
+message BufferOverflowPayload {
+  // Total events evicted from buffer in this overflow batch.
+  uint64 dropped_count = 1;
+  // Events currently buffered.
+  uint64 queued_count = 2;
+  // Current buffer size in bytes.
+  uint64 buffer_bytes = 3;
+  // Maximum buffer capacity in bytes.
+  uint64 buffer_max_bytes = 4;
+}

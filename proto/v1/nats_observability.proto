@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2023 SAP SE or an SAP affiliate company and IronCore contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package feos.nats.observability.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// A log event published over NATS telemetry subjects.
+message LogTransportEvent {
+  // Unique event identifier.
+  string event_id = 1;
+  // When the event was generated.
+  google.protobuf.Timestamp timestamp = 2;
+  // Originating node identifier.
+  string node_id = 3;
+  // Log level (e.g. "INFO", "ERROR").
+  string level = 4;
+  // Log target/module path.
+  string target = 5;
+  // Log message body.
+  string message = 6;
+  // Links to control request lifecycle.
+  string correlation_id = 7;
+  // Structured key-value attributes.
+  map<string, string> attributes = 8;
+}
+
+// A metric event published over NATS telemetry subjects.
+message MetricTransportEvent {
+  // Unique event identifier.
+  string event_id = 1;
+  // When the metric was sampled.
+  google.protobuf.Timestamp timestamp = 2;
+  // Originating node identifier.
+  string node_id = 3;
+  // Metric instrument name.
+  string metric_name = 4;
+  // Type of metric instrument.
+  MetricType metric_type = 5;
+  // Metric value.
+  double value = 6;
+  // Unit of measurement (e.g. "ms", "By").
+  string unit = 7;
+  // Links to control request lifecycle.
+  string correlation_id = 8;
+  // Structured key-value attributes.
+  map<string, string> attributes = 9;
+}
+
+// Metric instrument types.
+enum MetricType {
+  METRIC_TYPE_UNSPECIFIED = 0;
+  METRIC_TYPE_COUNTER = 1;
+  METRIC_TYPE_GAUGE = 2;
+  METRIC_TYPE_HISTOGRAM = 3;
+}
