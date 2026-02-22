@@ -22,7 +22,6 @@ use feos_proto::{
 };
 use hyper_util::rt::TokioIo;
 use image_service::IMAGE_SERVICE_SOCKET;
-use log::{error, info, warn};
 use nix::unistd::Pid;
 use prost::Message;
 use prost_types::Any;
@@ -34,6 +33,7 @@ use tonic::{
     Status, Streaming,
 };
 use tower::service_fn;
+use tracing::{error, info, warn};
 use uuid::Uuid;
 
 fn ensure_net_config_device_id(net_config: &mut feos_proto::vm_service::NetConfig) {
@@ -524,6 +524,9 @@ pub(crate) async fn handle_start_vm_command(
     hypervisor: Arc<dyn Hypervisor>,
     event_bus_tx: mpsc::Sender<VmEventWrapper>,
     healthcheck_cancel_bus_tx: &broadcast::Sender<Uuid>,
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) {
     let (_vm_id, record) = match parse_vm_id_and_get_record(&req.vm_id, repository).await {
         Ok(result) => result,
@@ -553,6 +556,8 @@ pub(crate) async fn handle_start_vm_command(
         hypervisor,
         event_bus_tx,
         cancel_bus,
+        #[cfg(feature = "otel")]
+        workload_metrics,
     ));
 }
 

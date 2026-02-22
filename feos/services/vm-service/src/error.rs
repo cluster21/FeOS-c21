@@ -27,7 +27,7 @@ pub enum VmServiceError {
 
 impl From<VmServiceError> for Status {
     fn from(err: VmServiceError) -> Self {
-        log::error!("VmServiceError: {err}");
+        tracing::error!("VmServiceError: {err}");
         match err {
             VmServiceError::Vmm(vmm_err) => vmm_err.into(),
             VmServiceError::Persistence(PersistenceError::Database(ref e))

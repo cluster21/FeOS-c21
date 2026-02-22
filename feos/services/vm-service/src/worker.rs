@@ -17,7 +17,6 @@ use feos_proto::{
         StreamVmEventsRequest, VmEvent, VmInfo, VmState, VmStateChangedEvent,
     },
 };
-use log::{error, info, warn};
 use std::{path::PathBuf, sync::Arc};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -26,6 +25,7 @@ use tokio::{
 };
 use tokio_stream::StreamExt;
 use tonic::{Status, Streaming};
+use tracing::{error, info, warn};
 use uuid::Uuid;
 
 async fn wait_for_image_ready(image_uuid: &str, image_ref: &str) -> Result<(), VmServiceError> {
@@ -180,11 +180,22 @@ pub async fn handle_start_vm(
     hypervisor: Arc<dyn Hypervisor>,
     broadcast_tx: mpsc::Sender<VmEventWrapper>,
     cancel_bus: Option<broadcast::Receiver<Uuid>>,
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) {
     let vm_id = req.vm_id.clone();
+    #[cfg(feature = "otel")]
+    let start_time = Instant::now();
     let result = hypervisor.start_vm(req).await;
 
     if result.is_ok() {
+        #[cfg(feature = "otel")]
+        if let Some(ref m) = workload_metrics {
+            m.vm_boot_duration
+                .record(start_time.elapsed().as_secs_f64() * 1000.0, &[]);
+        }
+
         crate::vmm::broadcast_state_change_event(
             &broadcast_tx,
             &vm_id,

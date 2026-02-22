@@ -24,7 +24,7 @@ pub enum HostError {
 
 impl From<HostError> for Status {
     fn from(err: HostError) -> Self {
-        log::error!("HostServiceError: {err}");
+        tracing::error!("HostServiceError: {err}");
         match err {
             HostError::SystemInfoRead { path, .. } => {
                 Status::internal(format!("Failed to read system info from {path}"))

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use chrono::{DateTime, Local, TimeZone};
-use log::{error, info, warn};
 use sntpc::{NtpContext, StdTimestampGen};
 use std::net::{Ipv6Addr, SocketAddr};
 use std::time::Duration;
 use tokio::net::UdpSocket;
 use tokio::time::sleep;
+use tracing::{error, info, warn};
 
 const FALLBACK_NTP_SERVER: &str = "pool.ntp.org";
 const SYNC_INTERVAL: Duration = Duration::from_secs(86400); // 24 Hours

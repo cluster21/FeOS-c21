@@ -10,11 +10,11 @@ use feos_proto::host_service::{
     ShutdownResponse, StreamFeosLogsRequest, StreamKernelLogsRequest, UpgradeFeosBinaryRequest,
     UpgradeFeosBinaryResponse,
 };
-use log::info;
 use std::pin::Pin;
 use tokio::sync::{mpsc, oneshot};
 use tokio_stream::{wrappers::ReceiverStream, Stream};
 use tonic::{Request, Response, Status};
+use tracing::info;
 
 pub struct HostApiHandler {
     dispatcher_tx: mpsc::Sender<Command>,

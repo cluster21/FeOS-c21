@@ -4,9 +4,9 @@ use feos_proto::task_service::{
     task_service_server::TaskService, CreateRequest, CreateResponse, DeleteRequest, DeleteResponse,
     KillRequest, KillResponse, StartRequest, StartResponse, WaitRequest, WaitResponse,
 };
-use log::info;
 use tokio::sync::{mpsc, oneshot};
 use tonic::{Request, Response, Status};
+use tracing::info;
 
 pub struct TaskApiHandler {
     dispatcher_tx: mpsc::Sender<Command>,

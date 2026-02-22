@@ -10,12 +10,12 @@ use feos_proto::vm_service::{
     NetConfig, PauseVmRequest, PingVmRequest, ResumeVmRequest, ShutdownVmRequest, StartVmRequest,
     StreamVmConsoleRequest, StreamVmEventsRequest, TapConfig, VmConfig, VmState,
 };
-use log::info;
 use nix::sys::signal::{kill, Signal};
 use nix::unistd::Pid;
 use std::time::Duration;
 use tokio::time::timeout;
 use tokio_stream::StreamExt;
+use tracing::info;
 
 #[tokio::test]
 async fn test_create_and_start_vm() -> Result<()> {

@@ -3,7 +3,6 @@
 
 use dhcproto::v6::*;
 use futures::stream::TryStreamExt;
-use log::{error, info, warn};
 use netlink_packet_route::route::{
     RouteAddress, RouteAttribute, RouteMessage, RouteProtocol, RouteScope, RouteType,
 };
@@ -29,6 +28,7 @@ use std::thread::sleep;
 use std::time::Duration;
 use tokio::net::UdpSocket;
 use tokio::task;
+use tracing::{error, info, warn};
 
 pub fn mac_to_ipv6_link_local(mac_address: &[u8]) -> Option<Ipv6Addr> {
     if mac_address.len() == 6 {

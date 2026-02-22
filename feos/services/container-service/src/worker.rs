@@ -17,12 +17,14 @@ use feos_proto::{
 };
 use hyper_util::rt::TokioIo;
 use image_service::IMAGE_SERVICE_SOCKET;
-use log::{error, info, warn};
+#[cfg(feature = "otel")]
+use std::time::Instant;
 use std::{path::PathBuf, sync::Arc};
 use tokio::sync::oneshot;
 use tokio_stream::StreamExt;
 use tonic::transport::{Channel, Endpoint, Uri};
 use tower::service_fn;
+use tracing::{error, info, warn};
 use uuid::Uuid;
 
 async fn get_image_service_client() -> Result<ImageServiceClient<Channel>, ContainerServiceError> {
@@ -151,8 +153,13 @@ pub async fn handle_start_container(
     responder: oneshot::Sender<Result<StartContainerResponse, ContainerServiceError>>,
     repository: ContainerRepository,
     adapter: Arc<ContainerAdapter>,
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) {
     let id_str = req.container_id.clone();
+    #[cfg(feature = "otel")]
+    let start_time = Instant::now();
     let result = adapter.start_container(&id_str).await;
 
     match result {
@@ -167,6 +174,11 @@ pub async fn handle_start_container(
                 error!("Worker: {err}");
                 let _ = responder.send(Err(err));
                 return;
+            }
+            #[cfg(feature = "otel")]
+            if let Some(ref m) = workload_metrics {
+                m.container_start_duration
+                    .record(start_time.elapsed().as_secs_f64() * 1000.0, &[]);
             }
             let _ = responder.send(Ok(StartContainerResponse {}));
         }

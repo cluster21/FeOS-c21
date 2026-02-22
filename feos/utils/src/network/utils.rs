@@ -3,7 +3,6 @@
 
 use super::dhcpv6::*;
 use futures::stream::TryStreamExt;
-use log::{error, info, warn};
 use netlink_packet_route::link::{LinkAttribute, LinkFlags, LinkMessage};
 use netlink_packet_route::route::RouteType;
 use rtnetlink::new_connection;
@@ -14,6 +13,7 @@ use std::net::Ipv6Addr;
 use tokio::fs::{read_link, OpenOptions};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, Duration};
+use tracing::{error, info, warn};
 
 pub const INTERFACE_NAME: &str = "eth0";
 

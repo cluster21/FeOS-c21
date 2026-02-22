@@ -178,6 +178,7 @@
             # Development tools
             pkgs.cargo-watch
             pkgs.cargo-edit
+            pkgs.sccache
 
             # VM / testing
             pkgs.qemu
@@ -193,6 +194,7 @@
           # For openssl-sys vendored build
           OPENSSL_NO_VENDOR = "0";
           PROTOC = "${pkgs.protobuf}/bin/protoc";
+          RUSTC_WRAPPER = "${pkgs.sccache}/bin/sccache";
 
           shellHook = ''
             echo "FeOS development shell"

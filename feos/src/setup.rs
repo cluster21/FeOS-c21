@@ -25,7 +25,6 @@ use image_service::{
     api::ImageApiHandler, dispatcher::ImageServiceDispatcher, filestore::FileStore,
     worker::Orchestrator, IMAGE_DIR,
 };
-use log::{error, info, warn};
 use nix::libc;
 use std::env;
 use std::ffi::CString;
@@ -36,6 +35,7 @@ use std::path::Path;
 use task_service::{api::TaskApiHandler, dispatcher::Dispatcher, Command as TaskCommand};
 use tokio::fs::{self, File};
 use tokio::sync::mpsc;
+use tracing::{error, info, warn};
 use vm_service::{
     api::VmApiHandler, dispatcher::VmServiceDispatcher, Command as VmCommand, DEFAULT_VM_DB_URL,
     VM_API_SOCKET_DIR, VM_CONSOLE_DIR,
@@ -46,20 +46,31 @@ pub(crate) const HUGEPAGES_NUM: u32 = 1024;
 
 pub(crate) async fn initialize_vm_service(
     db_url: &str,
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) -> Result<(VmServiceServer<VmApiHandler>, mpsc::Sender<VmCommand>)> {
     info!(
         path = VM_API_SOCKET_DIR,
         "Ensuring VM socket directory exists"
     );
     fs::create_dir_all(VM_API_SOCKET_DIR).await?;
-    info!("Main: Directory check complete. Path '{VM_API_SOCKET_DIR}' is ready.");
+    info!(path = VM_API_SOCKET_DIR, "VM socket directory ready");
 
-    info!("Main: Ensuring VM console directory '{VM_CONSOLE_DIR}' exists...");
+    info!(
+        path = VM_CONSOLE_DIR,
+        "Ensuring VM console directory exists"
+    );
     fs::create_dir_all(VM_CONSOLE_DIR).await?;
-    info!("Main: Directory check complete. Path '{VM_CONSOLE_DIR}' is ready.");
+    info!(path = VM_CONSOLE_DIR, "VM console directory ready");
 
     let (vm_tx, vm_rx) = mpsc::channel::<VmCommand>(32);
-    let vm_dispatcher = VmServiceDispatcher::new(vm_rx, db_url).await?;
+    #[allow(unused_mut)]
+    let mut vm_dispatcher = VmServiceDispatcher::new(vm_rx, db_url).await?;
+    #[cfg(feature = "otel")]
+    if let Some(m) = workload_metrics {
+        vm_dispatcher.set_workload_metrics(m);
+    }
     tokio::spawn(async move {
         vm_dispatcher.run().await;
     });
@@ -72,6 +83,9 @@ pub(crate) async fn initialize_vm_service(
 }
 
 pub(crate) async fn initialize_container_service(
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) -> Result<(ContainerServiceServer<ContainerApiHandler>, mpsc::Sender<ContainerCommand>)> {
     info!("Main: Initializing Container Service...");
 
@@ -90,7 +104,12 @@ pub(crate) async fn initialize_container_service(
     }
 
     let (container_tx, container_rx) = mpsc::channel::<ContainerCommand>(32);
-    let container_dispatcher = ContainerDispatcher::new(container_rx, &db_url).await?;
+    #[allow(unused_mut)]
+    let mut container_dispatcher = ContainerDispatcher::new(container_rx, &db_url).await?;
+    #[cfg(feature = "otel")]
+    if let Some(m) = workload_metrics {
+        container_dispatcher.set_workload_metrics(m);
+    }
     tokio::spawn(async move {
         container_dispatcher.run().await;
     });
@@ -104,7 +123,7 @@ pub(crate) async fn initialize_container_service(
 
 pub(crate) fn initialize_host_service(
     restart_tx: mpsc::Sender<RestartSignal>,
-    log_handle: feos_utils::feos_logger::LogHandle,
+    log_handle: feos_telemetry::log_handle::LogHandle,
     ntp_servers: Vec<Ipv6Addr>,
 ) -> (HostServiceServer<HostApiHandler>, mpsc::Sender<HostCommand>) {
     let (host_tx, host_rx) = mpsc::channel::<HostCommand>(32);
@@ -127,6 +146,9 @@ pub(crate) fn initialize_host_service(
 }
 
 pub(crate) async fn initialize_image_service(
+    #[cfg(feature = "otel")] workload_metrics: Option<
+        feos_telemetry::metrics::workload::WorkloadMetrics,
+    >,
 ) -> Result<(ImageServiceServer<ImageApiHandler>, mpsc::Sender<image_service::Command>)> {
     info!("Main: Ensuring image directory '{IMAGE_DIR}' exists...");
     fs::create_dir_all(IMAGE_DIR).await?;
@@ -139,7 +161,12 @@ pub(crate) async fn initialize_image_service(
     });
     info!("Main: FileStore actor for Image Service has been started.");
 
-    let orchestrator_actor = Orchestrator::new(filestore_tx);
+    #[allow(unused_mut)]
+    let mut orchestrator_actor = Orchestrator::new(filestore_tx);
+    #[cfg(feature = "otel")]
+    if let Some(m) = workload_metrics {
+        orchestrator_actor.set_workload_metrics(m);
+    }
     let orchestrator_tx = orchestrator_actor.get_command_sender();
     tokio::spawn(async move {
         orchestrator_actor.run().await;
@@ -180,34 +207,34 @@ pub(crate) async fn initialize_task_service() -> Result<(TaskServiceServer<TaskA
 }
 
 pub(crate) async fn perform_first_boot_initialization() -> Result<Vec<Ipv6Addr>> {
-    info!("Main: Performing first-boot initialization...");
-    info!("Main: Mounting virtual filesystems...");
+    info!("Performing first-boot initialization");
+    info!("Mounting virtual filesystems");
     mount_virtual_filesystems();
 
-    info!("Main: Configuring hugepages...");
+    info!("Configuring hugepages");
     if let Err(e) = configure_hugepages(HUGEPAGES_NUM).await {
-        warn!("Failed to configure hugepages: {e}");
+        warn!(error = %e, "Failed to configure hugepages");
     }
 
     let is_on_vm = is_running_on_vm().await.unwrap_or_else(|e| {
-        error!("Error checking VM status: {e}");
-        false // Default to false in case of error
+        error!(error = %e, "Error checking VM status");
+        false
     });
 
-    info!("Main: Configuring network devices...");
+    info!("Configuring network devices");
     let mut ntp_servers = Vec::new();
     if let Some((delegated_prefix, delegated_prefix_length, servers)) = configure_network_devices()
         .await
         .expect("could not configure network devices")
     {
-        info!("Main: Delegated prefix: {delegated_prefix}/{delegated_prefix_length}");
+        info!(prefix = %delegated_prefix, prefix_len = delegated_prefix_length, "Delegated prefix configured");
         ntp_servers = servers;
     }
 
     if !is_on_vm {
-        info!("configuring sriov...");
+        info!("Configuring SR-IOV");
         if let Err(e) = configure_sriov(VFS_NUM).await {
-            warn!("failed to configure sriov: {e}")
+            warn!(error = %e, "Failed to configure SR-IOV");
         }
     }
 
@@ -243,7 +270,10 @@ pub(crate) async fn setup_database() -> Result<String> {
     Ok(db_url)
 }
 
-pub(crate) fn handle_upgrade(new_binary_path: &Path) -> Result<()> {
+pub(crate) fn handle_upgrade(
+    new_binary_path: &Path,
+    telemetry_guard: &feos_telemetry::TelemetryGuard,
+) -> Result<()> {
     info!("Main: Upgrade signal received. New binary at {new_binary_path:?}. Preparing to execv.");
 
     let current_exe = match std::env::current_exe() {
@@ -311,6 +341,13 @@ pub(crate) fn handle_upgrade(new_binary_path: &Path) -> Result<()> {
         .map(|arg| CString::new(arg).unwrap())
         .collect();
     let cstr_path = CString::new(current_exe.into_os_string().into_vec()).unwrap();
+
+    // Best-effort flush of telemetry before execv replaces the process
+    info!("Main: Flushing telemetry before binary upgrade");
+    let flush_completed = telemetry_guard.flush_with_timeout(std::time::Duration::from_secs(2));
+    if !flush_completed {
+        eprintln!("Warning: telemetry flush timed out before execv");
+    }
 
     info!(
         "Main: Executing new binary with arguments: {:?}",

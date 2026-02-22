@@ -30,7 +30,7 @@ pub enum ContainerServiceError {
 
 impl From<ContainerServiceError> for Status {
     fn from(err: ContainerServiceError) -> Self {
-        log::error!("ContainerServiceError: {err}");
+        tracing::error!("ContainerServiceError: {err}");
         match err {
             ContainerServiceError::Persistence(PersistenceError::Database(ref e))
                 if matches!(e, sqlx::Error::RowNotFound) =>

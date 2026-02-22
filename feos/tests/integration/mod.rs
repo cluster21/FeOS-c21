@@ -10,7 +10,6 @@ use feos_proto::{
 };
 use hyper_util::rt::TokioIo;
 use image_service::IMAGE_SERVICE_SOCKET;
-use log::{error, info};
 use nix::sys::prctl;
 use once_cell::sync::{Lazy, OnceCell as SyncOnceCell};
 use std::env;
@@ -21,6 +20,7 @@ use tokio::net::UnixStream;
 use tokio::sync::OnceCell as TokioOnceCell;
 use tonic::transport::{Channel, Endpoint, Uri};
 use tower::service_fn;
+use tracing::{error, info};
 use vm_service::{CONT_YOUKI_BIN, VM_CH_BIN};
 
 pub mod container_tests;
@@ -68,7 +68,7 @@ async fn setup_server() -> Arc<tokio::runtime::Runtime> {
     info!("Using temporary container database for tests: {container_db_url}");
 
     if let Err(e) = prctl::set_child_subreaper(true) {
-        log::error!("Failed to set as child subreaper, container tests will fail: {e}");
+        tracing::error!("Failed to set as child subreaper, container tests will fail: {e}");
     }
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -131,7 +131,7 @@ pub fn check_ch_binary() -> bool {
 
 pub fn skip_if_ch_binary_missing() -> bool {
     if !check_ch_binary() {
-        log::warn!("Skipping test because '{VM_CH_BIN}' binary was not found in PATH.");
+        tracing::warn!("Skipping test because '{VM_CH_BIN}' binary was not found in PATH.");
         return true;
     }
     false
@@ -147,7 +147,7 @@ pub fn check_youki_binary() -> bool {
 
 pub fn skip_if_youki_binary_missing() -> bool {
     if !check_youki_binary() {
-        log::warn!("Skipping test because '{VM_CH_BIN}' binary was not found in PATH.");
+        tracing::warn!("Skipping test because '{VM_CH_BIN}' binary was not found in PATH.");
         return true;
     }
     false

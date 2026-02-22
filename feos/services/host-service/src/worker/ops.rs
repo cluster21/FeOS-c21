@@ -6,12 +6,11 @@ use digest::Digest;
 use feos_proto::host_service::{
     FeosLogEntry, KernelLogEntry, UpgradeFeosBinaryRequest, UpgradeFeosBinaryResponse,
 };
-use feos_utils::feos_logger::LogHandle;
+use feos_telemetry::log_handle::LogHandle;
 use http_body_util::{BodyExt, Empty};
 use hyper::body::Bytes;
 use hyper_rustls::HttpsConnectorBuilder;
 use hyper_util::{client::legacy::Client, rt::TokioExecutor};
-use log::{error, info, warn};
 use prost_types::Timestamp;
 use sha2::Sha256;
 use std::fs::Permissions;
@@ -23,6 +22,7 @@ use tokio::fs::File;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
+use tracing::{error, info, warn};
 
 const UPGRADE_DIR: &str = "/var/lib/feos/upgrade";
 const ELF_MAGIC: [u8; 4] = [0x7f, 0x45, 0x4c, 0x46];

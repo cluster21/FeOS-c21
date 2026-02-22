@@ -27,7 +27,7 @@ pub enum ImageServiceError {
 
 impl From<ImageServiceError> for Status {
     fn from(err: ImageServiceError) -> Self {
-        log::error!("ImageServiceError: {err}");
+        tracing::error!("ImageServiceError: {err}");
         match err {
             ImageServiceError::NotFound(id) => {
                 Status::not_found(format!("Image with ID '{id}' not found"))

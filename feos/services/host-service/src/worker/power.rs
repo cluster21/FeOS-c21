@@ -3,9 +3,9 @@
 
 use crate::error::HostError;
 use feos_proto::host_service::{RebootRequest, RebootResponse, ShutdownRequest, ShutdownResponse};
-use log::{error, info};
 use nix::sys::reboot::{reboot, RebootMode};
 use tokio::sync::oneshot;
+use tracing::{error, info};
 
 pub async fn handle_shutdown(
     _req: ShutdownRequest,

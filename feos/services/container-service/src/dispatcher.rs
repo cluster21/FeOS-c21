@@ -13,17 +13,19 @@ use feos_proto::{
 };
 use hyper_util::rt::TokioIo;
 use image_service::IMAGE_SERVICE_SOCKET;
-use log::{info, warn};
 use std::{path::PathBuf, sync::Arc};
 use tokio::sync::mpsc;
 use tonic::transport::{Channel, Endpoint, Uri};
 use tower::service_fn;
+use tracing::{info, warn};
 use uuid::Uuid;
 
 pub struct Dispatcher {
     rx: mpsc::Receiver<Command>,
     repository: ContainerRepository,
     adapter: Arc<ContainerAdapter>,
+    #[cfg(feature = "otel")]
+    workload_metrics: Option<feos_telemetry::metrics::workload::WorkloadMetrics>,
 }
 
 async fn get_image_service_client() -> Result<ImageServiceClient<Channel>, ContainerServiceError> {
@@ -76,7 +78,18 @@ impl Dispatcher {
             rx,
             repository,
             adapter,
+            #[cfg(feature = "otel")]
+            workload_metrics: None,
         })
+    }
+
+    /// Set workload metrics for the container service (called when otel is enabled).
+    #[cfg(feature = "otel")]
+    pub fn set_workload_metrics(
+        &mut self,
+        metrics: feos_telemetry::metrics::workload::WorkloadMetrics,
+    ) {
+        self.workload_metrics = Some(metrics);
     }
 
     pub async fn run(mut self) {
@@ -84,8 +97,18 @@ impl Dispatcher {
         while let Some(cmd) = self.rx.recv().await {
             let repo = self.repository.clone();
             let adapter = self.adapter.clone();
+            #[cfg(feature = "otel")]
+            let metrics = self.workload_metrics.clone();
             tokio::spawn(async move {
-                if let Err(e) = Self::handle_command(cmd, repo, adapter).await {
+                if let Err(e) = Self::handle_command(
+                    cmd,
+                    repo,
+                    adapter,
+                    #[cfg(feature = "otel")]
+                    metrics,
+                )
+                .await
+                {
                     warn!("Dispatcher: Error handling command: {e}");
                 }
             });
@@ -110,6 +133,9 @@ impl Dispatcher {
         cmd: Command,
         repository: ContainerRepository,
         adapter: Arc<ContainerAdapter>,
+        #[cfg(feature = "otel")] workload_metrics: Option<
+            feos_telemetry::metrics::workload::WorkloadMetrics,
+        >,
     ) -> Result<(), ContainerServiceError> {
         match cmd {
             Command::CreateContainer(req, responder) => {
@@ -153,6 +179,11 @@ impl Dispatcher {
                     config,
                 };
                 repository.save_container(&record).await?;
+                #[cfg(feature = "otel")]
+                if let Some(ref m) = workload_metrics {
+                    m.container_created_total.add(1, &[]);
+                    m.container_active.add(1, &[]);
+                }
 
                 tokio::spawn(worker::handle_create_container(
                     container_id,
@@ -168,7 +199,12 @@ impl Dispatcher {
                 match record {
                     Ok(rec) if rec.status.state == ContainerState::Created => {
                         tokio::spawn(worker::handle_start_container(
-                            req, responder, repository, adapter,
+                            req,
+                            responder,
+                            repository,
+                            adapter,
+                            #[cfg(feature = "otel")]
+                            workload_metrics,
                         ));
                     }
                     Ok(rec) => {
@@ -205,6 +241,10 @@ impl Dispatcher {
                 let record = Self::get_container_record(&repository, &req.container_id).await;
                 match record {
                     Ok(rec) if rec.status.state != ContainerState::Running => {
+                        #[cfg(feature = "otel")]
+                        if let Some(ref m) = workload_metrics {
+                            m.container_active.add(-1, &[]);
+                        }
                         tokio::spawn(worker::handle_delete_container(
                             req, responder, repository, adapter,
                         ));
