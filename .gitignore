@@ -8,6 +8,9 @@
 /result
 /result-*
 
+.env
+.direnv/
+
 # Added by Spec Kitty CLI (auto-managed)
 .claude/
 .codex/
